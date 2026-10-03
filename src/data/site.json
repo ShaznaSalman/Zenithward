@@ -1,0 +1,30 @@
+{
+  "name": "Zenithward",
+  "tagline": "Tonight's sky, for where you stand",
+  "description": "Photons that crossed the universe, caught from a back garden. Astrophotography, observing logs, a live sky atlas and a roadmap from your first star to your first deep-sky image.",
+  "author": {
+    "name": "Your Name",
+    "location": "Your City",
+    "bio": "Amateur astronomer and astrophotographer. I write about the gear, techniques and nights out under the stars that taught me the most."
+  },
+  "contact": {
+    "email": ""
+  },
+  "social": [
+    {
+      "label": "Instagram",
+      "url": "https://instagram.com/"
+    },
+    {
+      "label": "YouTube",
+      "url": "https://youtube.com/"
+    },
+    {
+      "label": "AstroBin",
+      "url": "https://www.astrobin.com/"
+    }
+  ],
+  "defaultOgImage": "/images/space/milky-way-from-iss.jpg",
+  "locale": "en-GB",
+  "postsPerPage": 9
+}
