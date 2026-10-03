@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Zenithward placeholder mark: sky dome over the horizon, a line rising to a star at the zenith -->
+  <defs>
+    <linearGradient id="d" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#7aa2ff"/><stop offset="1" stop-color="#c48bff"/></linearGradient>
+  </defs>
+  <rect width="32" height="32" rx="7" fill="#070a17"/>
+  <path d="M5 24 A11 11 0 0 1 27 24" fill="none" stroke="url(#d)" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M3 24 H29" stroke="#7aa2ff" stroke-width="1.6" stroke-linecap="round" opacity=".55"/>
+  <path d="M16 23 V16" stroke="#9db4ff" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="1.4 2"/>
+  <circle cx="16" cy="24" r="1.7" fill="#9db4ff"/>
+  <path d="M16 6.6 L17.3 11.7 L22.4 13 L17.3 14.3 L16 19.4 L14.7 14.3 L9.6 13 L14.7 11.7 Z" fill="#fff"/>
+</svg>
