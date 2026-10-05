@@ -1,0 +1,26 @@
+---
+import BaseLayout from '@layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="Lost in space">
+  <section class="container lost">
+    <div class="big">404</div>
+    <h1>Lost in <em>deep space</em></h1>
+    <p class="muted">This page drifted past the event horizon. Nothing comes back from there, but you can.</p>
+    <a class="btn" href="/">Return to Earth</a>
+  </section>
+</BaseLayout>
+
+<style>
+  .lost { text-align: center; padding: 8rem 1.25rem; }
+  .big {
+    font-family: var(--font-cyber);
+    font-size: clamp(5rem, 18vw, 10rem);
+    font-weight: 700;
+    line-height: 1;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+</style>
