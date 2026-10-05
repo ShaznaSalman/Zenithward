@@ -1,0 +1,155 @@
+---
+import site from '@data/site.json';
+import nav from '@data/navigation.json';
+
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer">
+  <div class="container">
+    <p class="signoff" aria-hidden="true">Clear <em>skies.</em></p>
+
+    <div class="cols">
+      <div class="brand">
+        <strong class="wordmark">{site.name}</strong>
+        <p class="muted">{site.tagline}</p>
+        <button class="install" type="button" hidden>Install the app</button>
+        <p class="ios-hint muted" hidden>On iPhone: tap Share, then <strong>Add to Home Screen</strong>, for an offline sky atlas.</p>
+      </div>
+      <nav aria-label="Explore">
+        <span class="eyebrow bare">Explore</span>
+        <ul>{nav.main.map((l) => <li><a href={l.href}>{l.label}</a></li>)}</ul>
+      </nav>
+      <nav aria-label="Elsewhere">
+        <span class="eyebrow bare">Elsewhere</span>
+        <ul>{site.social.map((s) => <li><a href={s.url} rel="noopener" target="_blank">{s.label} ↗</a></li>)}</ul>
+      </nav>
+      <nav aria-label="Colophon">
+        <span class="eyebrow bare">Colophon</span>
+        <ul>{nav.footer.map((l) => <li><a href={l.href}>{l.label}</a></li>)}</ul>
+      </nav>
+    </div>
+
+    <div class="baseline">
+      <span>© {year} {site.author.name}</span>
+      <span>Imagery: NASA · ESA · CSA · ESO · <a href="/credits/">credits</a></span>
+      <span>Set in Fraunces &amp; Instrument Sans</span>
+      <span class="sky-now" data-sky-now></span>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // "Install the app" (Android / desktop Chrome & Edge), or a hint on iPhone Safari
+  const installBtn = document.querySelector<HTMLButtonElement>('.install')!;
+  let deferred: any = null;
+  addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferred = e;
+    installBtn.hidden = false;
+  });
+  installBtn.addEventListener('click', async () => {
+    if (!deferred) return;
+    deferred.prompt();
+    await deferred.userChoice;
+    deferred = null;
+    installBtn.hidden = true;
+  });
+  const standalone = matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone;
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent) && !standalone) document.querySelector<HTMLElement>('.ios-hint')!.hidden = false;
+</script>
+
+<script>
+  // loaded when idle: the Moon maths shares the astronomy library the sky bar already loads
+  const el = document.querySelector<HTMLElement>('[data-sky-now]');
+  if (el) {
+    const show = () =>
+      import('@lib/moon').then(({ getMoonInfo }) => {
+        const m = getMoonInfo(new Date());
+        el.textContent = `Tonight: ${m.name}, ${Math.round(m.illumination * 100)}% lit`;
+      });
+    'requestIdleCallback' in window ? requestIdleCallback(show, { timeout: 3000 }) : setTimeout(show, 1500);
+  }
+</script>
+
+<style>
+  .site-footer {
+    position: relative;
+    z-index: 1;
+    margin-top: 6rem;
+    padding: 0 0 2rem;
+    border-top: 1px solid var(--border);
+    background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--bg) 92%, #000) 40%);
+    overflow: hidden;
+  }
+  .signoff {
+    font-family: var(--font-display);
+    font-weight: 300;
+    font-size: clamp(4.5rem, 15vw, 15rem);
+    line-height: 0.9;
+    letter-spacing: -0.05em;
+    margin: 0;
+    padding: 3.5rem 0 3rem;
+    color: color-mix(in srgb, var(--text) 92%, transparent);
+    font-variation-settings: 'SOFT' 50;
+  }
+  .signoff em {
+    font-style: italic;
+    font-variation-settings: 'SOFT' 100, 'WONK' 1;
+    background: linear-gradient(100deg, var(--accent) 10%, var(--accent-2) 60%, #ffd6a8 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    padding-right: 0.08em;
+  }
+  :global(:root[data-theme='red']) .signoff em { background: none; color: var(--accent); }
+
+  .cols {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr;
+    gap: 2rem;
+    padding: 2.5rem 0;
+    border-top: 1px solid var(--border);
+  }
+  .wordmark { font-family: var(--font-display); font-weight: 450; font-size: 1.5rem; letter-spacing: -0.02em; }
+  .brand p { margin: 0.4rem 0 0; max-width: 32ch; }
+  .install {
+    margin-top: 1rem;
+    padding: 0.55rem 1rem;
+    border-radius: 999px;
+    border: 1px solid var(--accent);
+    background: transparent;
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .install:hover { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+  .ios-hint { font-size: 0.85rem; margin-top: 0.75rem !important; }
+  .cols ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.45rem; }
+  .cols a { color: var(--text); font-size: 0.95rem; opacity: 0.8; transition: opacity 0.2s, color 0.2s; }
+  .cols a:hover { opacity: 1; color: var(--accent); }
+
+  .baseline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 2rem;
+    justify-content: space-between;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .baseline a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+  .sky-now { color: var(--accent); }
+
+  @media (max-width: 800px) {
+    .cols { grid-template-columns: 1fr 1fr; }
+    .brand { grid-column: 1 / -1; }
+  }
+</style>
