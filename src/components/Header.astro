@@ -1,0 +1,299 @@
+---
+import Icon from '@components/Icon.astro';
+import site from '@data/site.json';
+import nav from '@data/navigation.json';
+
+const current = Astro.url.pathname;
+const isActive = (href: string) =>
+  href === '/' ? current === '/' : current.startsWith(href);
+---
+
+<header class="site-header">
+  <div class="container header-inner">
+    <a href="/" class="logo" aria-label={`${site.name} home`}>
+      <!-- Placeholder mark: the sky dome over the horizon, a line rising from the observer to a star at the zenith -->
+      <svg class="mark" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true">
+        <defs>
+          <linearGradient id="zw-dome" x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0" stop-color="#7aa2ff" />
+            <stop offset="1" stop-color="#c48bff" />
+          </linearGradient>
+          <radialGradient id="zw-star">
+            <stop offset="0" stop-color="#fff" />
+            <stop offset="1" stop-color="#bfe3ff" />
+          </radialGradient>
+        </defs>
+        <path d="M4.5 24 A11.5 11.5 0 0 1 27.5 24" fill="none" stroke="url(#zw-dome)" stroke-width="2" stroke-linecap="round" />
+        <path d="M2.5 24 H29.5" stroke="#7aa2ff" stroke-width="1.6" stroke-linecap="round" opacity=".55" />
+        <path d="M16 23.2 V15" stroke="#9db4ff" stroke-width="1.4" stroke-linecap="round" stroke-dasharray="1.4 2" />
+        <circle cx="16" cy="24" r="1.6" fill="#9db4ff" />
+        <path class="mark-star" d="M16 6.4 L17.25 11.25 L22.1 12.5 L17.25 13.75 L16 18.6 L14.75 13.75 L9.9 12.5 L14.75 11.25 Z" fill="url(#zw-star)" />
+      </svg>
+      <span class="wordmark">Zenith<b>ward</b></span>
+    </a>
+
+    <nav aria-label="Main">
+      <ul class="nav-list" id="nav-list">
+        {
+          nav.main.map((item) => (
+            <li>
+              <a href={item.href} aria-current={isActive(item.href) ? 'page' : undefined}>
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <div class="header-actions">
+      <a
+        class="icon-btn"
+        href="/passport/"
+        title="Sky passport: your observed objects"
+        aria-current={isActive('/passport/') ? 'page' : undefined}
+      >
+        <Icon name="sparkle" size={18} />
+        <span class="sr-only">Sky passport</span>
+      </a>
+      <div class="nv-wrap">
+        <button class="icon-btn" id="theme-toggle" type="button" aria-pressed="false" aria-describedby="nv-tip">
+          <Icon name="night" size={18} />
+          <span class="sr-only">Toggle red night-vision mode</span>
+        </button>
+        <div class="nv-tip" id="nv-tip" role="tooltip">
+          <strong data-nv="title">Night vision mode</strong>
+          <span data-nv="body">
+            Turns the whole site dim red, so you can read it outside at night without ruining your dark-adapted eyes.
+          </span>
+          <span class="nv-action" data-nv="action">Click to switch on</span>
+        </div>
+      </div>
+      <button class="icon-btn menu-btn" id="menu-toggle" type="button" aria-expanded="false" aria-controls="nav-list">
+        <Icon name="menu" size={20} />
+        <span class="sr-only">Menu</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<script>
+  const root = document.documentElement;
+  const themeBtn = document.getElementById('theme-toggle')!;
+  const menuBtn = document.getElementById('menu-toggle')!;
+  const navList = document.getElementById('nav-list')!;
+
+  const nv = (k: string) => document.querySelector<HTMLElement>(`[data-nv="${k}"]`)!;
+  const sync = () => {
+    const on = root.dataset.theme === 'red';
+    themeBtn.setAttribute('aria-pressed', String(on));
+    nv('title').textContent = on ? 'Night vision is on' : 'Night vision mode';
+    nv('body').textContent = on
+      ? 'The site is dimmed to red to protect your dark-adapted eyes while you observe.'
+      : 'Turns the whole site dim red, so you can read it outside at night without ruining your dark-adapted eyes.';
+    nv('action').textContent = on ? 'Click to return to normal colours' : 'Click to switch on';
+  };
+  sync();
+
+  themeBtn.addEventListener('click', () => {
+    const red = root.dataset.theme !== 'red';
+    if (red) root.dataset.theme = 'red';
+    else delete root.dataset.theme;
+    try { localStorage.setItem('theme', red ? 'red' : 'default'); } catch {}
+    sync();
+  });
+
+  const setMenu = (open: boolean) => {
+    navList.classList.toggle('open', open);
+    menuBtn.setAttribute('aria-expanded', String(open));
+    document.documentElement.classList.toggle('menu-open', open); // locks page scroll behind the menu
+  };
+  menuBtn.addEventListener('click', () => setMenu(!navList.classList.contains('open')));
+  navList.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('a')) setMenu(false); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(false); });
+  matchMedia('(min-width: 1001px)').addEventListener('change', () => setMenu(false));
+</script>
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: color-mix(in srgb, var(--bg) 78%, transparent);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    height: 64px;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .logo span { white-space: nowrap; }
+  /* placeholder wordmark: a squared, technical face, "ward" in the accent colour */
+  .wordmark {
+    font-family: var(--font-brand);
+    font-weight: 600;
+    font-size: 1.15rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .wordmark b { font-weight: 600; background: linear-gradient(90deg, #9db4ff, #c48bff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .mark { flex: none; overflow: visible; }
+  .mark-star { transform-origin: 16px 12.5px; transform-box: view-box; filter: drop-shadow(0 0 2.5px rgba(191, 227, 255, 0.9)); transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .logo:hover .mark-star { transform: rotate(45deg) scale(1.12); }
+  :global(:root[data-theme='red']) .mark :global(stop) { stop-color: var(--accent) !important; }
+  :global(:root[data-theme='red']) .mark path, :global(:root[data-theme='red']) .mark circle { stroke: var(--accent); }
+  :global(:root[data-theme='red']) .mark circle, :global(:root[data-theme='red']) .mark-star { fill: var(--accent); filter: none; }
+  :global(:root[data-theme='red']) .wordmark b { background: none; color: var(--accent); }
+  @media (prefers-reduced-motion: reduce) { .mark-star { transition: none; } }
+  @media (max-width: 420px) {
+    .logo { gap: 0.45rem; }
+    .wordmark { font-size: 0.98rem; letter-spacing: 0.05em; }
+    .header-actions { gap: 0.3rem; }
+  }
+  .nav-list {
+    display: flex;
+    gap: 0.25rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .nav-list a {
+    display: block;
+    padding: 0.45rem 0.85rem;
+    border-radius: 999px;
+    color: var(--text-muted);
+    font-size: 0.95rem;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .nav-list a:hover { color: var(--text); background: var(--bg-card); }
+  .nav-list a[aria-current='page'] { color: var(--accent); background: var(--bg-card); }
+
+  .header-actions { display: flex; gap: 0.4rem; }
+
+  /* Night-vision explainer: appears on hover / keyboard focus */
+  .nv-wrap { position: relative; }
+  .nv-tip {
+    position: absolute;
+    top: calc(100% + 12px);
+    right: -6px;
+    width: 270px;
+    padding: 0.9rem 1rem 0.85rem;
+    display: grid;
+    gap: 0.35rem;
+    background: color-mix(in srgb, var(--bg-elev) 94%, transparent);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(12px);
+    font-size: 0.82rem;
+    line-height: 1.5;
+    color: var(--text-muted);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-6px);
+    transition: opacity 0.2s, transform 0.25s cubic-bezier(0.2, 0.7, 0.1, 1), visibility 0.2s;
+    pointer-events: none;
+    z-index: 60;
+  }
+  .nv-tip::before {
+    content: '';
+    position: absolute;
+    top: -6px;
+    right: 18px;
+    width: 10px;
+    height: 10px;
+    background: inherit;
+    border-left: 1px solid var(--border);
+    border-top: 1px solid var(--border);
+    transform: rotate(45deg);
+  }
+  .nv-tip strong { font-family: var(--font-display); font-weight: 500; font-size: 1.05rem; color: var(--text); }
+  .nv-action {
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #ff6b6b;
+    margin-top: 0.2rem;
+  }
+  .nv-wrap:hover .nv-tip,
+  #theme-toggle:focus-visible + .nv-tip { opacity: 1; visibility: visible; transform: none; transition-delay: 0.15s; }
+  @media (hover: none) { .nv-tip { display: none; } }
+  .icon-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text);
+    cursor: pointer;
+    font-size: 0.9rem;
+    display: grid;
+    place-items: center;
+    padding: 0;
+  }
+  a.icon-btn { color: var(--accent); text-decoration: none; }
+  a.icon-btn:hover, a.icon-btn[aria-current='page'] { border-color: var(--accent); }
+  .icon-btn[aria-pressed='true'] { border-color: var(--accent); box-shadow: 0 0 12px var(--accent-glow); }
+  #theme-toggle { color: #ff5d5d; }
+  .menu-btn { display: none; }
+
+  @media (max-width: 1000px) {
+    .menu-btn { display: grid; }
+    /* full-screen menu with big serif links */
+    .nav-list {
+      /* absolute (not fixed): the header's blur makes it the containing block */
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      height: calc(100vh - 64px);
+      height: calc(100dvh - 64px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 0.2rem;
+      padding: 2rem var(--gutter) 4rem;
+      background:
+        radial-gradient(ellipse at 80% 10%, color-mix(in srgb, var(--accent-2) 14%, transparent), transparent 60%),
+        var(--bg);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.3s, visibility 0.3s;
+      z-index: 70;
+    }
+    .nav-list.open { opacity: 1; visibility: visible; }
+    .nav-list a {
+      font-family: var(--font-display);
+      font-weight: 300;
+      font-size: clamp(2rem, 9vw, 3.2rem);
+      letter-spacing: -0.02em;
+      padding: 0.35rem 0;
+      background: none !important;
+      color: var(--text);
+      transform: translateY(14px);
+      opacity: 0;
+      transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.1, 1), opacity 0.4s, color 0.2s;
+    }
+    .nav-list.open a { transform: none; opacity: 1; }
+    .nav-list.open li:nth-child(2) a { transition-delay: 0.04s; }
+    .nav-list.open li:nth-child(3) a { transition-delay: 0.08s; }
+    .nav-list.open li:nth-child(4) a { transition-delay: 0.12s; }
+    .nav-list.open li:nth-child(5) a { transition-delay: 0.16s; }
+    .nav-list.open li:nth-child(6) a { transition-delay: 0.2s; }
+    .nav-list.open li:nth-child(7) a { transition-delay: 0.24s; }
+    .nav-list a[aria-current='page'] { color: var(--accent); font-style: italic; }
+  }
+  :global(html.menu-open) { overflow: hidden; }
+</style>

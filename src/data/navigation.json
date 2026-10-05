@@ -1,0 +1,70 @@
+{
+  "main": [
+    {
+      "label": "Gallery",
+      "href": "/gallery/"
+    },
+    {
+      "label": "Sky Atlas",
+      "href": "/atlas/"
+    },
+    {
+      "label": "Learn",
+      "href": "/learn/"
+    },
+    {
+      "label": "Tools",
+      "href": "/tools/"
+    },
+    {
+      "label": "Workshops",
+      "href": "/workshops/"
+    },
+    {
+      "label": "Q&A",
+      "href": "/qa/"
+    },
+    {
+      "label": "Blog",
+      "href": "/blog/"
+    }
+  ],
+  "footer": [
+    {
+      "label": "Sky calendar",
+      "href": "/events/"
+    },
+    {
+      "label": "Sky View",
+      "href": "/sky/"
+    },
+    {
+      "label": "Roadmap",
+      "href": "/roadmap/"
+    },
+    {
+      "label": "The team",
+      "href": "/team/"
+    },
+    {
+      "label": "Sky passport",
+      "href": "/passport/"
+    },
+    {
+      "label": "RSS",
+      "href": "/rss.xml"
+    },
+    {
+      "label": "Sitemap",
+      "href": "/sitemap-index.xml"
+    },
+    {
+      "label": "Image credits",
+      "href": "/credits/"
+    },
+    {
+      "label": "About",
+      "href": "/about/"
+    }
+  ]
+}
