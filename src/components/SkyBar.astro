@@ -1,0 +1,431 @@
+---
+/**
+ * Tonight bar under the header: a sunset-to-sunrise timeline shaded through twilight, with a "now"
+ * marker and icons for tonight's events (darkness, moonrise, planets, the ISS), plus one highlight
+ * at a time beside it. Everything is calculated in the browser for the visitor's location and
+ * refreshes every minute.
+ */
+import { iconSvg } from '@lib/icons';
+const iconMap = {
+  sun: iconSvg('sun', 12),
+  night: iconSvg('night', 12),
+  moon: iconSvg('moon', 12),
+  planet: iconSvg('planet', 12),
+  satellite: iconSvg('satellite', 12),
+  mercury: iconSvg('mercury', 12),
+  venus: iconSvg('venus', 12),
+  mars: iconSvg('mars', 12),
+  jupiter: iconSvg('jupiter', 12),
+  saturn: iconSvg('saturn', 12),
+  meteor: iconSvg('meteor', 12),
+};
+---
+
+<aside class="skybar" aria-label="Tonight's sky" hidden>
+  <div class="container skybar-inner">
+    <a class="where" href="/atlas/" title="Change your location in the Sky Atlas" data-sky="where">Tonight</a>
+
+    <div class="timeline" data-sky="timeline">
+      <span class="end-label" data-sky="t-start"></span>
+      <div class="nt-wrap">
+        <div class="nt-track" data-sky="track"></div>
+        <div class="marks" data-sky="marks"></div>
+        <span class="now" data-sky="now" hidden><span>now</span></span>
+      </div>
+      <span class="end-label" data-sky="t-end"></span>
+    </div>
+
+    <button class="spotlight" type="button" data-sky="spot" aria-live="polite" title="Next highlight">
+      <span class="spot-a"></span><span class="spot-b"></span>
+    </button>
+
+    <button class="close" type="button" aria-label="Hide this bar">×</button>
+  </div>
+</aside>
+
+<script define:vars={{ iconMap }}>
+  window.__skyIcons = iconMap;
+</script>
+
+<script>
+  import { getLocation as location, latText } from '@lib/location';
+
+  const bar = document.querySelector<HTMLElement>('.skybar')!;
+  const $ = (k: string) => bar.querySelector<HTMLElement>(`[data-sky="${k}"]`)!;
+
+  const dismissed = sessionStorage.getItem('skybar-hidden') === '1';
+  if (!dismissed) {
+    bar.hidden = false;
+    // load the astronomy libraries after the page has settled, so they never slow first paint
+    const start = () => import('../scripts/sky-now').then(run);
+    'requestIdleCallback' in window ? requestIdleCallback(start, { timeout: 2500 }) : setTimeout(start, 1200);
+  }
+  bar.querySelector('.close')!.addEventListener('click', () => {
+    bar.hidden = true;
+    sessionStorage.setItem('skybar-hidden', '1');
+  });
+
+  type Mod = typeof import('../scripts/sky-now');
+  type Item = ReturnType<Mod['skyNow']>[number];
+  const hhmm = (d: Date) => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+
+  function run(mod: Mod) {
+    const icons = (window as any).__skyIcons as Record<string, string>;
+    let iss: Item | null = null;
+    let items: Item[] = [];
+    let spotIdx = 0;
+    let pinned = -1; // item index shown while hovering its marker
+    let spotTimer = 0;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const text = (i: Item) => `${icons[i.icon] ?? ''}<b>${i.label}</b> ${i.value}${i.hint ? `<i>${i.hint}</i>` : ''}`;
+
+    // highlight: crossfade between two layers
+    let front = $('spot').querySelector<HTMLElement>('.spot-a')!;
+    let back = $('spot').querySelector<HTMLElement>('.spot-b')!;
+    function showSpot(i: number) {
+      if (!items.length) return;
+      const html = text(items[i]);
+      if (front.innerHTML === html) return;
+      back.innerHTML = html;
+      back.dataset.t = items[i].icon; // colours the icon by kind (Moon, planet, ISS…)
+      back.classList.add('on');
+      front.classList.remove('on');
+      [front, back] = [back, front];
+      bar.querySelectorAll<HTMLElement>('.mark').forEach((m) => m.classList.toggle('active', (m.dataset.group ?? m.dataset.i!).split(',').map(Number).includes(i)));
+    }
+    function cycle() {
+      clearInterval(spotTimer);
+      if (reduced) return;
+      spotTimer = window.setInterval(() => {
+        if (pinned >= 0 || document.hidden || !items.length) return;
+        spotIdx = (spotIdx + 1) % items.length;
+        showSpot(spotIdx);
+      }, 5000);
+    }
+    $('spot').addEventListener('click', () => {
+      spotIdx = (spotIdx + 1) % items.length;
+      showSpot(spotIdx);
+      cycle();
+    });
+
+    function render() {
+      const { lat, lon, name, saved } = location();
+      const now = new Date();
+      $('where').textContent = saved ? `Tonight · ${latText(lat)}` : `Tonight · ${name}`;
+      $('where').title = saved ? 'Change your location in the Sky Atlas' : 'Approximate location: set yours in the Sky Atlas';
+      items = mod.skyNow(lat, lon, now);
+      // meteor showers active tonight go up front (they only happen a few times a year)
+      items.unshift(...mod.meteorItems(lat, lon, now));
+      if (iss) items.unshift(iss); // the ISS is the showstopper: put it first
+
+      // timeline: sunset → sunrise, shaded by the Sun's altitude
+      const win = mod.nightWindow(lat, lon, now);
+      const t0 = win.start.valueOf(), span = win.end.valueOf() - t0;
+      const frac = (d: Date) => (d.valueOf() - t0) / span;
+      const red = document.documentElement.dataset.theme === 'red';
+      // dusk/dawn glow warm, twilight violet, full night deep indigo
+      const shade = (alt: number) =>
+        red
+          ? alt > -0.8 ? '#ff5a3c' : alt > -6 ? '#c8321f' : alt > -12 ? '#8a2014' : alt > -18 ? '#5a140c' : '#3a0c08'
+          : alt > -0.8 ? '#ffb38a' : alt > -6 ? '#e07fa6' : alt > -12 ? '#8f78e8' : alt > -18 ? '#4f5bd5' : '#2b3590';
+      const n = win.sun.length - 1 || 1;
+      $('track').style.backgroundImage = `linear-gradient(90deg, ${win.sun.map((a, k) => `${shade(a)} ${((k / n) * 100).toFixed(1)}%`).join(', ')})`;
+      const nf = frac(now);
+      $('track').style.setProperty('--past', `${(Math.max(0, Math.min(1, nf)) * 100).toFixed(2)}%`);
+      $('t-start').textContent = hhmm(win.start);
+      $('t-end').textContent = hhmm(win.end);
+      $('t-start').title = 'Sunset';
+      $('t-end').title = 'Sunrise';
+      const nowEl = $('now');
+      nowEl.hidden = nf < 0 || nf > 1;
+      nowEl.style.left = `${(nf * 100).toFixed(2)}%`;
+
+      // event markers: one per event. Where events are close together, the markers are spread out
+      // side by side around their real times; a small dot on the strip keeps each one's exact time.
+      const evs = items
+        .map((it, i) => ({ it, i, f: it.at ? frac(it.at) : NaN }))
+        .filter((m) => m.f >= 0 && m.f <= 1 && m.it.icon !== 'sun')
+        .sort((a, b) => a.f - b.f);
+      const W = $('marks').clientWidth || 400;
+      const GAP = 28; // px between marker centres (markers are 22 px, 25 when highlighted)
+      // clusters of overlapping markers, each centred on its members' average time
+      let clusters = evs.map((e) => ({ members: [e], centre: e.f * W }));
+      const place = (c: { members: unknown[]; centre: number }) => {
+        const span = (c.members.length - 1) * GAP;
+        const start = Math.min(Math.max(c.centre - span / 2, 11), W - 11 - span);
+        return { start, end: start + span };
+      };
+      for (let changed = true; changed; ) {
+        changed = false;
+        for (let k = 1; k < clusters.length; k++) {
+          if (place(clusters[k]).start - place(clusters[k - 1]).end < GAP) {
+            const a = clusters[k - 1], b = clusters[k];
+            const members = [...a.members, ...b.members];
+            clusters.splice(k - 1, 2, { members, centre: members.reduce((s, m) => s + m.f * W, 0) / members.length });
+            changed = true;
+            break;
+          }
+        }
+      }
+      const marks: string[] = [];
+      for (const c of clusters) {
+        const { start } = place(c);
+        c.members.forEach((m, k) => {
+          const x = start + k * GAP;
+          const label = `${m.it.atLabel ?? m.it.label} ${hhmm(m.it.at!)}`;
+          const moved = Math.abs(x - m.f * W) > 3;
+          if (moved) marks.push(`<span class="tick" data-t="${m.it.icon}" style="left:${(m.f * W).toFixed(1)}px" aria-hidden="true"></span>`);
+          marks.push(`<button type="button" class="mark${moved ? ' moved' : ''}" data-t="${m.it.icon}" data-i="${m.i}" style="left:${x.toFixed(1)}px" aria-label="${label}" title="${label}">${icons[m.it.icon] ?? ''}</button>`);
+        });
+      }
+      $('marks').innerHTML = marks.join('');
+      spotIdx = Math.min(spotIdx, items.length - 1);
+      showSpot(spotIdx);
+    }
+
+    // hovering (or focusing) a marker shows that event in the highlight
+    $('marks').addEventListener('pointerover', (e) => {
+      const m = (e.target as HTMLElement).closest<HTMLElement>('.mark');
+      if (!m) return;
+      pinned = Number(m.dataset.i);
+      showSpot(pinned);
+    });
+    $('marks').addEventListener('pointerleave', () => { pinned = -1; });
+    $('marks').addEventListener('focusin', (e) => {
+      const m = (e.target as HTMLElement).closest<HTMLElement>('.mark');
+      if (m) { pinned = Number(m.dataset.i); showSpot(pinned); }
+    });
+    $('marks').addEventListener('focusout', () => { pinned = -1; });
+    // clicking a marker shows its event; clicking a shared marker again steps to the next one in it
+    $('marks').addEventListener('click', (e) => {
+      const m = (e.target as HTMLElement).closest<HTMLElement>('.mark');
+      if (!m) return;
+      const group = (m.dataset.group ?? m.dataset.i!).split(',').map(Number);
+      const at = group.indexOf(pinned >= 0 ? pinned : spotIdx);
+      const next = group[(at + 1) % group.length];
+      spotIdx = pinned = next;
+      m.dataset.i = String(next);
+      m.dataset.t = items[next].icon;
+      m.innerHTML = (icons[items[next].icon] ?? '') + (group.length > 1 ? `<span class="count">${group.length}</span>` : '');
+      showSpot(next);
+      cycle();
+    });
+
+    render();
+    cycle();
+    const issFor = () => {
+      const { lat, lon } = location();
+      mod.nextIssPass(lat, lon).then((p) => { iss = p; render(); });
+    };
+    issFor();
+    setInterval(render, 60_000);
+    // the Sky Atlas updated the position (e.g. a fresh device fix): recompute for the new place
+    addEventListener('atlas-location', () => { iss = null; render(); issFor(); });
+    new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    // marker spacing is in pixels: lay them out again when the bar changes width
+    let rz = 0;
+    addEventListener('resize', () => { clearTimeout(rz); rz = window.setTimeout(render, 200); });
+  }
+</script>
+
+<style>
+  .skybar {
+    /* colours for each kind of event */
+    --c-moon: #dfe5ff;
+    --c-planet: #ffd27a;
+    --c-mercury: #cdbfa8;
+    --c-venus: #fff0c2;
+    --c-mars: #ff8a5c;
+    --c-jupiter: #f2cf9a;
+    --c-saturn: #e9c46a;
+    --c-meteor: #f0abfc;
+    --c-satellite: #5eead4;
+    --c-night: #b9a4ff;
+    --c-sun: #ffb38a;
+    position: relative;
+    z-index: 40;
+    font-size: 0.8rem;
+    color: color-mix(in srgb, var(--text) 72%, transparent);
+    /* a dusk-tinted band: violet on the left, deep blue in the middle, a warm hint of dawn on the right */
+    background:
+      radial-gradient(ellipse 40% 140% at 0% 50%, rgba(143, 120, 232, 0.22), transparent 70%),
+      radial-gradient(ellipse 35% 160% at 100% 50%, rgba(255, 150, 120, 0.12), transparent 70%),
+      linear-gradient(90deg, rgba(43, 53, 144, 0.35), rgba(20, 27, 70, 0.55) 50%, rgba(43, 53, 144, 0.3)),
+      color-mix(in srgb, var(--bg) 82%, transparent);
+    box-shadow: inset 0 -1px 0 rgba(169, 189, 255, 0.12), 0 6px 24px -12px rgba(79, 91, 213, 0.45);
+  }
+  /* a fine glowing line along the bottom edge */
+  .skybar::after {
+    content: '';
+    position: absolute;
+    left: 0; right: 0; bottom: -1px; height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(143, 120, 232, 0.7) 20%, rgba(169, 189, 255, 0.9) 50%, rgba(255, 179, 138, 0.7) 80%, transparent);
+    pointer-events: none;
+  }
+  .skybar[hidden] { display: none; }
+  .skybar-inner { display: flex; align-items: center; gap: 1.4rem; min-height: 48px; }
+
+  .where {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    padding: 0.32rem 0.75rem 0.32rem 0.6rem;
+    border-radius: 999px;
+    border: 1px solid rgba(169, 189, 255, 0.35);
+    background: linear-gradient(135deg, rgba(143, 120, 232, 0.28), rgba(79, 91, 213, 0.18));
+    box-shadow: 0 0 16px -4px rgba(143, 120, 232, 0.6);
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: #e6e9ff;
+    text-transform: uppercase;
+    letter-spacing: 0.16em;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .where:hover { border-color: rgba(169, 189, 255, 0.7); box-shadow: 0 0 20px -2px rgba(143, 120, 232, 0.8); }
+  .where::before {
+    content: '';
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-right: 0.6em;
+    border-radius: 50%;
+    background: var(--success);
+    box-shadow: 0 0 8px var(--success);
+    animation: pulse 2.4s infinite;
+  }
+
+  /* timeline */
+  .timeline { flex: 1 1 auto; min-width: 200px; max-width: 580px; display: flex; align-items: center; gap: 0.65rem; }
+  .end-label { flex: none; font-family: var(--font-mono); font-size: 0.68rem; font-variant-numeric: tabular-nums; }
+  .end-label:first-child { color: var(--c-sun); }
+  .end-label:last-child { color: var(--c-sun); }
+  .nt-wrap { position: relative; flex: 1; height: 28px; }
+  .nt-track {
+    --past: 0%;
+    position: absolute; left: 0; right: 0; top: 50%; height: 8px; transform: translateY(-50%);
+    border-radius: 999px;
+    box-shadow: 0 0 14px -2px rgba(111, 104, 230, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  }
+  /* faint stars across the strip */
+  .nt-track::before {
+    content: ''; position: absolute; inset: 0; border-radius: inherit; opacity: 0.55;
+    background-image:
+      radial-gradient(1px 1px at 12% 40%, #fff, transparent), radial-gradient(1px 1px at 27% 70%, #fff, transparent),
+      radial-gradient(1px 1px at 41% 30%, #fff, transparent), radial-gradient(1px 1px at 56% 65%, #fff, transparent),
+      radial-gradient(1px 1px at 68% 35%, #fff, transparent), radial-gradient(1px 1px at 83% 60%, #fff, transparent);
+  }
+  /* the part of the night already gone is dimmed */
+  .nt-track::after {
+    content: ''; position: absolute; inset: 0; width: var(--past); border-radius: 999px 0 0 999px;
+    background: rgba(5, 7, 18, 0.55);
+  }
+  .marks { position: absolute; inset: 0; }
+  .marks :global(.mark) {
+    --c: var(--accent);
+    position: absolute; top: 50%;
+    width: 22px; height: 22px; margin: -11px 0 0 -11px; padding: 0;
+    display: grid; place-items: center;
+    border-radius: 50%;
+    border: 1.5px solid var(--c);
+    background: radial-gradient(circle, color-mix(in srgb, var(--c) 22%, #0b0f24), #0b0f24 75%);
+    color: var(--c);
+    box-shadow: 0 0 10px -2px var(--c);
+    cursor: pointer;
+    transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.25s;
+  }
+  .marks :global([data-t='moon']), .spotlight :global([data-t='moon']) { --c: var(--c-moon); }
+  .marks :global([data-t='planet']), .spotlight :global([data-t='planet']) { --c: var(--c-planet); }
+  .marks :global([data-t='mercury']), .spotlight :global([data-t='mercury']) { --c: var(--c-mercury); }
+  .marks :global([data-t='venus']), .spotlight :global([data-t='venus']) { --c: var(--c-venus); }
+  .marks :global([data-t='mars']), .spotlight :global([data-t='mars']) { --c: var(--c-mars); }
+  .marks :global([data-t='jupiter']), .spotlight :global([data-t='jupiter']) { --c: var(--c-jupiter); }
+  .marks :global([data-t='saturn']), .spotlight :global([data-t='saturn']) { --c: var(--c-saturn); }
+  .marks :global([data-t='meteor']), .spotlight :global([data-t='meteor']) { --c: var(--c-meteor); }
+  .marks :global([data-t='satellite']), .spotlight :global([data-t='satellite']) { --c: var(--c-satellite); }
+  .marks :global([data-t='night']), .spotlight :global([data-t='night']) { --c: var(--c-night); }
+  .spotlight :global([data-t='sun']) { --c: var(--c-sun); }
+  .marks :global(.mark:hover), .marks :global(.mark:focus-visible), .marks :global(.mark.active) {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 30%, transparent), 0 0 16px var(--c); z-index: 2;
+  }
+  .marks :global(.mark.active) { transform: scale(1.15); }
+  .marks :global(.count) {
+    position: absolute; top: -6px; right: -7px; min-width: 14px; height: 14px; padding: 0 3px;
+    border-radius: 999px; background: var(--c); color: #0b0f24;
+    font-family: var(--font-mono); font-size: 0.55rem; font-weight: 700; line-height: 14px; text-align: center;
+  }
+  /* exact time of an event whose marker was nudged sideways to make room */
+  .marks :global(.tick) { position: absolute; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: var(--c, var(--accent)); box-shadow: 0 0 6px var(--c, var(--accent)); pointer-events: none; }
+  .now {
+    position: absolute; top: 2px; bottom: 2px; width: 2px; margin-left: -1px; border-radius: 2px;
+    background: #fff; box-shadow: 0 0 6px #fff, 0 0 14px var(--accent);
+    pointer-events: none;
+  }
+  .now[hidden] { display: none; }
+  .now span { display: none; }
+
+  /* red night-vision mode: everything in reds */
+  :global(:root[data-theme='red']) .skybar {
+    --c-moon: #ff8a70; --c-planet: #ff6a50; --c-satellite: #ff9a80; --c-night: #ff5a45; --c-sun: #ff7a5c;
+    --c-mercury: #ff6a50; --c-venus: #ff8a70; --c-mars: #ff5a45; --c-jupiter: #ff7a5c; --c-saturn: #ff6a50; --c-meteor: #ff9a80;
+    background: linear-gradient(90deg, rgba(90, 10, 6, 0.4), rgba(40, 4, 2, 0.6) 50%, rgba(90, 10, 6, 0.35)), color-mix(in srgb, var(--bg) 85%, transparent);
+    box-shadow: inset 0 -1px 0 rgba(255, 60, 40, 0.2);
+  }
+  :global(:root[data-theme='red']) .skybar::after { background: linear-gradient(90deg, transparent, rgba(255, 60, 40, 0.7), transparent); }
+  :global(:root[data-theme='red']) .where { color: var(--accent); border-color: rgba(255, 60, 40, 0.45); background: rgba(120, 15, 8, 0.35); box-shadow: none; }
+  :global(:root[data-theme='red']) .where::before { background: var(--accent); box-shadow: none; }
+  :global(:root[data-theme='red']) .nt-track { box-shadow: inset 0 0 0 1px rgba(255, 80, 60, 0.25); }
+  :global(:root[data-theme='red']) .nt-track::before { display: none; }
+  :global(:root[data-theme='red']) .now { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+  :global(:root[data-theme='red']) .marks :global(.mark) { background: #1a0302; }
+
+  /* highlight */
+  .spotlight {
+    position: relative; flex: 1 1 0; min-width: 0; height: 30px;
+    border: 0; background: none; padding: 0; text-align: left; cursor: pointer;
+    color: color-mix(in srgb, var(--text) 70%, transparent); font: inherit;
+  }
+  .spotlight > span {
+    --c: var(--accent);
+    position: absolute; inset: 0; display: flex; align-items: center; gap: 0.5rem;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    opacity: 0; transform: translateY(6px);
+    transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .spotlight > span.on { opacity: 1; transform: none; }
+  .spotlight :global(svg) {
+    flex: none; box-sizing: content-box; width: 13px; height: 13px; padding: 4px; border-radius: 50%;
+    color: var(--c);
+    background: color-mix(in srgb, var(--c) 16%, transparent);
+    box-shadow: 0 0 12px -3px var(--c);
+  }
+  .spotlight :global(b) { color: var(--text); font-weight: 600; }
+  .spotlight :global(i) { font-style: normal; opacity: 0.7; overflow: hidden; text-overflow: ellipsis; }
+  .spotlight :global(i)::before { content: '· '; }
+
+  .close {
+    flex: none; border: 0; background: none; color: var(--text-muted);
+    font-size: 1.2rem; line-height: 1; cursor: pointer; padding: 0.4rem 0.5rem; border-radius: 50%;
+  }
+  .close:hover { color: var(--text); }
+  @keyframes pulse { 50% { opacity: 0.35; } }
+
+  @media (max-width: 900px) {
+    .skybar-inner { flex-wrap: wrap; gap: 0 0.8rem; padding-top: 0.25rem; padding-bottom: 0.25rem; }
+    .timeline { order: 1; flex: 1 1 100%; max-width: none; }
+    .where { order: 0; }
+    .spotlight { order: 0; flex: 1 1 0; }
+    .close { order: 0; }
+  }
+  @media (max-width: 640px) {
+    .where { font-size: 0.62rem; letter-spacing: 0.12em; }
+    .skybar { font-size: 0.75rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .spotlight > span { transition: none; }
+    .where::before { animation: none; }
+  }
+  @media print { .skybar { display: none; } }
+</style>
