@@ -1,0 +1,119 @@
+{
+  "_note": "One entry per image in public/images/space/. Gallery pages, the Cosmic Journey and the /credits/ page all read from here. When you add your own photos, add an entry with your name as credit.",
+  "images": {
+    "/images/space/orion-nebula.jpg": {
+      "title": "Hubble's sharpest view of the Orion Nebula",
+      "credit": "NASA, ESA, M. Robberto (STScI/ESA) and the Hubble Space Telescope Orion Treasury Project Team",
+      "license": "CC BY 4.0",
+      "source": "https://esahubble.org/images/heic0601a/"
+    },
+    "/images/space/pillars-of-creation.jpg": {
+      "title": "Pillars of Creation (Webb NIRCam)",
+      "credit": "NASA, ESA, CSA, STScI; J. DePasquale, A. Koekemoer, A. Pagan (STScI)",
+      "license": "CC BY 4.0",
+      "source": "https://esawebb.org/images/weic2216a/"
+    },
+    "/images/space/cosmic-cliffs.jpg": {
+      "title": "\"Cosmic Cliffs\" in the Carina Nebula",
+      "credit": "NASA, ESA, CSA, and STScI",
+      "license": "CC BY 4.0",
+      "source": "https://esawebb.org/images/weic2205a/"
+    },
+    "/images/space/milky-way-panorama.jpg": {
+      "title": "The Milky Way panorama",
+      "credit": "ESO/S. Brunier",
+      "license": "CC BY 4.0",
+      "source": "https://www.eso.org/public/images/eso0932a/"
+    },
+    "/images/space/whirlpool-galaxy.jpg": {
+      "title": "The Whirlpool Galaxy (M51) and companion",
+      "credit": "NASA, ESA, S. Beckwith (STScI), and The Hubble Heritage Team (STScI/AURA)",
+      "license": "CC BY 4.0",
+      "source": "https://esahubble.org/images/heic0506a/"
+    },
+    "/images/space/sombrero-galaxy.jpg": {
+      "title": "Hubble mosaic of the Sombrero Galaxy",
+      "credit": "NASA/ESA and The Hubble Heritage Team (STScI/AURA)",
+      "license": "CC BY 4.0",
+      "source": "https://esahubble.org/images/opo0328a/"
+    },
+    "/images/space/deep-field.jpg": {
+      "title": "Webb's First Deep Field (SMACS 0723)",
+      "credit": "NASA, ESA, CSA, and STScI",
+      "license": "CC BY 4.0",
+      "source": "https://esawebb.org/images/weic2209a/"
+    },
+    "/images/space/bubble-nebula.jpg": {
+      "title": "The Bubble Nebula",
+      "credit": "NASA, ESA, Hubble Heritage Team",
+      "license": "CC BY 4.0",
+      "source": "https://esahubble.org/images/heic1608a/"
+    },
+    "/images/space/moon.jpg": {
+      "title": "Full Moon",
+      "credit": "Gregory H. Revera",
+      "license": "CC BY-SA 3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:FullMoon2010.jpg"
+    },
+    "/images/space/sun.jpg": {
+      "title": "SDO/AIA full-disk view of the Sun with a launching filament",
+      "credit": "NASA/SDO",
+      "license": "Public domain (NASA)",
+      "source": "https://images.nasa.gov/details/GSFC_20171208_Archive_e002069"
+    },
+    "/images/space/jupiter.jpg": {
+      "title": "Hubble map of Jupiter's atmosphere and the Great Red Spot",
+      "credit": "NASA, ESA, and A. Simon (GSFC)",
+      "license": "Public domain (NASA)",
+      "source": "https://images.nasa.gov/details/GSFC_20171208_Archive_e000537"
+    },
+    "/images/space/saturn.jpg": {
+      "title": "Splendid Saturn (Cassini)",
+      "credit": "NASA/JPL/Space Science Institute",
+      "license": "Public domain (NASA)",
+      "source": "https://images.nasa.gov/details/PIA06594"
+    },
+    "/images/space/andromeda-galex.jpg": {
+      "title": "The Andromeda Galaxy in ultraviolet (GALEX)",
+      "credit": "NASA/JPL/California Institute of Technology",
+      "license": "Public domain (NASA)",
+      "source": "https://images.nasa.gov/details/PIA04921"
+    },
+    "/images/space/milky-way-from-iss.jpg": {
+      "title": "The Milky Way above Earth's airglow, from the ISS",
+      "credit": "NASA (ISS Expedition 73)",
+      "license": "Public domain (NASA)",
+      "source": "https://images.nasa.gov/details/iss073e0982261"
+    },
+    "/images/space/ksc-night-sky.jpg": {
+      "title": "Night sky over the Atlantic shoreline at Kennedy Space Center",
+      "credit": "NASA/Glenn Benson",
+      "license": "Public domain (NASA)",
+      "source": "https://images.nasa.gov/details/KSC-20191031-PH-GEB01_0005"
+    },
+    "/images/space/pluto.jpg": {
+      "title": "Pluto in enhanced colour (New Horizons)",
+      "credit": "NASA/Johns Hopkins University Applied Physics Laboratory/Southwest Research Institute",
+      "license": "Public domain (NASA)",
+      "source": "https://images.nasa.gov/details/PIA19952"
+    },
+    "/images/space/crab-nebula.jpg": {
+      "title": "Hubble mosaic of the Crab Nebula",
+      "credit": "NASA, ESA, J. Hester and A. Loll (Arizona State University)",
+      "license": "CC BY 4.0",
+      "source": "https://esahubble.org/images/heic0515a/"
+    },
+    "/images/space/sgr-a-black-hole.jpg": {
+      "title": "First image of Sagittarius A*, the black hole at the centre of the Milky Way",
+      "credit": "EHT Collaboration",
+      "license": "CC BY 4.0",
+      "source": "https://www.eso.org/public/images/eso2208-eht-mwa/"
+    },
+    "/images/space/m87-black-hole.jpg": {
+      "title": "First image of a black hole: M87*",
+      "credit": "EHT Collaboration",
+      "license": "CC BY 4.0",
+      "source": "https://www.eso.org/public/images/eso1907a/"
+    }
+  }
+}
