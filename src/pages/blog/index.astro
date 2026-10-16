@@ -1,0 +1,326 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import PostCard from '@components/PostCard.astro';
+import { formatDate, postCategories } from '@lib/format';
+import { postMeta } from '@lib/posts';
+import { moonSvg } from '@lib/moon';
+
+const posts = (await getCollection('blog', ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
+);
+const featured = posts.find((p) => p.data.featured) ?? posts[0];
+const rest = posts.filter((p) => p !== featured);
+const fm = featured ? postMeta(featured) : null;
+
+const usedCats = Object.keys(postCategories).filter((c) => posts.some((p) => p.data.category === c));
+const searchText = (p: (typeof posts)[number]) =>
+  [p.data.title, p.data.description, p.data.tags.join(' '), p.data.log?.target ?? '', postCategories[p.data.category]]
+    .join(' ')
+    .toLowerCase();
+
+// Logbook view: every post, grouped by the month of the night it describes
+const byMonth = new Map<string, { post: (typeof posts)[number]; m: ReturnType<typeof postMeta> }[]>();
+for (const post of [...posts].sort((a, b) => postMeta(b).night.valueOf() - postMeta(a).night.valueOf())) {
+  const m = postMeta(post);
+  const key = m.night.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+  if (!byMonth.has(key)) byMonth.set(key, []);
+  byMonth.get(key)!.push({ post, m });
+}
+---
+
+<BaseLayout title="Blog" description="Imaging sessions, gear reviews and observing logs.">
+  <section class="page-hero">
+    <div class="container">
+      <span class="eyebrow">The logbook</span>
+      <h1 data-scramble>Notes from <em>the eyepiece</em></h1>
+      <p class="lede">
+        Cold nights, warm coffee, and the lessons only a clear sky (or a dew-covered lens) can teach. Imaging sessions,
+        gear verdicts and observing logs.
+      </p>
+    </div>
+  </section>
+
+  {
+    featured && fm && (
+      <section class="container">
+        <a class="featured card" href={`/blog/${featured.id}/`} data-reveal="zoom">
+          <div class="f-media">{featured.data.cover && <img src={featured.data.cover} alt="" loading="eager" />}</div>
+          <div class="f-body">
+            <span class="eyebrow bare">Latest · {fm.category}</span>
+            <h2>{featured.data.title}</h2>
+            <p class="lede">{featured.data.description}</p>
+            <div class="f-meta">
+              <span>{formatDate(featured.data.pubDate)}</span>
+              <span>{fm.minutes} min read</span>
+              {featured.data.log?.target && <span>{featured.data.log.target}</span>}
+              <span class="f-moon">
+                <Fragment set:html={moonSvg(fm.moon.phase, { size: 18 })} /> {fm.moonPct}% Moon
+              </span>
+            </div>
+            <span class="btn">Read the entry →</span>
+          </div>
+        </a>
+      </section>
+    )
+  }
+
+  <section class="container">
+    <div class="toolbar">
+      <div class="filters" role="group" aria-label="Filter by category">
+        <button class="tag filter is-active" data-cat="">All</button>
+        {usedCats.map((c) => <button class="tag filter" data-cat={c}>{postCategories[c]}</button>)}
+      </div>
+      <div class="right">
+        <label class="search">
+          <span class="sr-only">Search posts</span>
+          <input id="post-search" type="search" placeholder="Search the logbook…" autocomplete="off" />
+        </label>
+        <div class="views" role="group" aria-label="View">
+          <button class="view is-active" data-view="cards" aria-pressed="true">Cards</button>
+          <button class="view" data-view="log" aria-pressed="false">Log</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="view-cards">
+      <div class="grid" id="post-grid">
+        {
+          rest.map((post, i) => (
+            <div class="item" data-cat={post.data.category} data-text={searchText(post)} data-reveal style={`--d:${i % 3}`}>
+              <PostCard post={post} />
+            </div>
+          ))
+        }
+        {/* the featured post also joins the grid when filtering/searching so nothing disappears */}
+        {
+          featured && (
+            <div class="item is-featured-copy" data-cat={featured.data.category} data-text={searchText(featured)} hidden>
+              <PostCard post={featured} />
+            </div>
+          )
+        }
+      </div>
+    </div>
+
+    <div id="view-log" hidden>
+      {
+        [...byMonth].map(([month, entries]) => (
+          <section class="month">
+            <h2 class="month-title">{month}</h2>
+            <ol class="log">
+              {entries.map(({ post, m }) => (
+                <li class="item" data-cat={post.data.category} data-text={searchText(post)}>
+                  <a href={`/blog/${post.id}/`} class="log-row">
+                    <span class="day">
+                      <span class="dnum">{m.night.getDate()}</span>
+                      <span class="dname">{m.night.toLocaleDateString('en-GB', { weekday: 'short' })}</span>
+                    </span>
+                    <span class="lmoon" title={`${m.moon.name}, ${m.moonPct}% lit`}>
+                      <Fragment set:html={moonSvg(m.moon.phase, { size: 38, texture: true })} />
+                      <span>{m.moonPct}%</span>
+                    </span>
+                    <span class="lmain">
+                      <span class="eyebrow bare">{m.category}</span>
+                      <span class="ltitle">{post.data.title}</span>
+                      <span class="ldesc">{post.data.description}</span>
+                    </span>
+                    <span class="lfacts">
+                      {post.data.log?.target && <span>{post.data.log.target}</span>}
+                      {post.data.log?.bortle && <span>Bortle {post.data.log.bortle}</span>}
+                      {post.data.log?.seeing && <span>Seeing: {post.data.log.seeing}</span>}
+                      {!post.data.log && <span>{m.minutes} min read</span>}
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </section>
+        ))
+      }
+    </div>
+
+    <p class="empty muted" id="empty" hidden>Nothing in the logbook matches that. Try another word.</p>
+  </section>
+</BaseLayout>
+
+<script>
+  const catBtns = document.querySelectorAll<HTMLButtonElement>('.filter');
+  const viewBtns = document.querySelectorAll<HTMLButtonElement>('.view');
+  const search = document.getElementById('post-search') as HTMLInputElement;
+  const featured = document.querySelector<HTMLElement>('.featured');
+  const featuredCopy = document.querySelector<HTMLElement>('.is-featured-copy');
+  const empty = document.getElementById('empty')!;
+  let cat = '';
+  let view = localStorage.getItem('blog-view') === 'log' ? 'log' : 'cards';
+
+  function apply() {
+    const q = search.value.trim().toLowerCase();
+    const filtering = cat !== '' || q !== '';
+    // while filtering, the big featured card steps aside and its copy joins the grid
+    if (featured) featured.hidden = filtering || view === 'log';
+    const scope = document.getElementById(view === 'log' ? 'view-log' : 'view-cards')!;
+    let shown = 0;
+    scope.querySelectorAll<HTMLElement>('.item').forEach((el) => {
+      if (el === featuredCopy && !filtering) return void (el.hidden = true);
+      const ok = (!cat || el.dataset.cat === cat) && (!q || (el.dataset.text ?? '').includes(q));
+      el.hidden = !ok;
+      if (ok) shown++;
+    });
+    scope.querySelectorAll<HTMLElement>('.month').forEach((m) => {
+      m.hidden = !m.querySelector('.item:not([hidden])');
+    });
+    empty.hidden = shown > 0 || (!filtering && view === 'cards');
+  }
+
+  function setView(v: string) {
+    view = v;
+    localStorage.setItem('blog-view', v);
+    viewBtns.forEach((b) => {
+      b.classList.toggle('is-active', b.dataset.view === v);
+      b.setAttribute('aria-pressed', String(b.dataset.view === v));
+    });
+    document.getElementById('view-cards')!.hidden = v !== 'cards';
+    document.getElementById('view-log')!.hidden = v !== 'log';
+    apply();
+  }
+
+  catBtns.forEach((btn) =>
+    btn.addEventListener('click', () => {
+      cat = btn.dataset.cat ?? '';
+      catBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
+      apply();
+    }),
+  );
+  viewBtns.forEach((b) => b.addEventListener('click', () => setView(b.dataset.view!)));
+  search.addEventListener('input', apply);
+  setView(view);
+</script>
+
+<style>
+  /* ---------- Featured ---------- */
+  .featured {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    min-height: 420px;
+    margin-bottom: 3.5rem;
+  }
+  .featured[hidden] { display: none; }
+  .f-media { position: relative; overflow: hidden; }
+  .f-media img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 1.2s cubic-bezier(0.2, 0.7, 0.1, 1);
+  }
+  .featured:hover .f-media img { transform: scale(1.04); }
+  .f-body { padding: clamp(1.75rem, 3vw, 3rem); display: flex; flex-direction: column; justify-content: center; }
+  .f-body h2 { margin: 0 0 1rem; font-size: clamp(2rem, 3.4vw, 3.1rem); }
+  .f-body .lede { margin: 0 0 1.5rem; font-size: 1.15rem; }
+  .f-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 1.2rem;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 1.75rem;
+  }
+  .f-moon { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--text); }
+  .f-body .btn { align-self: flex-start; }
+
+  /* ---------- Toolbar ---------- */
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding-bottom: 1.25rem;
+    margin-bottom: 2rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .filters { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .filter { background: transparent; cursor: pointer; font-size: 0.8rem; }
+  .filter.is-active, .filter:hover { border-color: var(--accent); color: var(--accent); }
+  .right { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; }
+  .search input {
+    width: min(260px, 60vw);
+    padding: 0.5rem 0.95rem;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text);
+    font-size: 0.85rem;
+  }
+  .search input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+  .views { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; padding: 3px; }
+  .view {
+    border: 0;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 0.4rem 0.9rem;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .view.is-active { background: var(--accent); color: var(--bg); }
+
+  /* ---------- Log view ---------- */
+  .month { margin-bottom: 2.5rem; }
+  .month-title {
+    font-size: clamp(1.4rem, 2.4vw, 2rem);
+    font-style: italic;
+    font-weight: 300;
+    margin: 0 0 0.5rem;
+    color: var(--text-muted);
+  }
+  .log { list-style: none; margin: 0; padding: 0; }
+  .log-row {
+    display: grid;
+    grid-template-columns: 64px 70px minmax(0, 1fr) minmax(0, 0.6fr);
+    gap: 1.5rem;
+    align-items: center;
+    padding: 1.25rem 0.5rem;
+    border-top: 1px solid var(--border);
+    color: inherit;
+    text-decoration: none;
+    transition: background 0.3s;
+  }
+  .log-row:hover { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+  .log-row:hover .ltitle { color: var(--accent); }
+  .day { display: flex; flex-direction: column; align-items: center; line-height: 1; }
+  .dnum { font-family: var(--font-cyber); font-size: 2.4rem; font-weight: 500; }
+  .dname { font-family: var(--font-mono); font-size: 0.65rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--text-muted); margin-top: 0.35rem; }
+  .lmoon { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; font-family: var(--font-mono); font-size: 0.65rem; color: var(--text-muted); }
+  .lmain { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
+  .lmain .eyebrow { margin: 0; }
+  .ltitle { font-family: var(--font-display); font-size: 1.4rem; line-height: 1.2; transition: color 0.2s; }
+  .ldesc { color: var(--text-muted); font-size: 0.92rem; }
+  .lfacts {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    text-align: right;
+  }
+  .empty { padding: 3rem 0; text-align: center; }
+
+  @media (max-width: 860px) {
+    .featured { grid-template-columns: 1fr; }
+    .f-media { aspect-ratio: 16 / 9; }
+    .log-row { grid-template-columns: 48px 52px minmax(0, 1fr); gap: 1rem; }
+    .lfacts { display: none; }
+  }
+</style>
