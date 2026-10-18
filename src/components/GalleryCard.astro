@@ -1,0 +1,88 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { categoryLabels } from '@lib/format';
+import { getCredit } from '@lib/credits';
+
+interface Props {
+  item: CollectionEntry<'gallery'>;
+  delay?: number;
+}
+const { item, delay = 0 } = Astro.props;
+const { title, image, target, category, description } = item.data;
+const credit = getCredit(image);
+---
+
+<a class="gallery-card" href={`/gallery/${item.id}/`} data-category={category} data-reveal="zoom" data-tilt="7" style={`--d:${delay}`}>
+  <img
+    class="gallery-media"
+    src={image}
+    alt={`${title}: ${target}`}
+    loading="lazy"
+    decoding="async"
+    style={`view-transition-name: photo-${item.id}`}
+  />
+  <div class="overlay">
+    <span class="eyebrow">{categoryLabels[category]}</span>
+    <h3>{title}</h3>
+    <p class="desc">{description}</p>
+    {credit && <p class="img-credit">Image: {credit.credit}</p>}
+  </div>
+</a>
+
+<style>
+  .gallery-card {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background: #000;
+    color: var(--text);
+    text-decoration: none;
+    min-height: 260px;
+    isolation: isolate;
+  }
+  .gallery-card img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 1.2s cubic-bezier(0.2, 0.7, 0.1, 1), filter 0.6s;
+  }
+  .gallery-card:hover img { transform: scale(1.08); filter: brightness(0.75); }
+  .overlay {
+    position: absolute;
+    inset: auto 0 0 0;
+    padding: 1.25rem 1.35rem;
+    background: linear-gradient(0deg, rgba(2, 3, 10, 0.95) 0%, rgba(2, 3, 10, 0.6) 60%, transparent);
+    z-index: 1;
+  }
+  .overlay h3 { margin: 0.1rem 0 0; font-size: 1.2rem; }
+  .eyebrow { margin-bottom: 0; }
+  .desc, .img-credit {
+    max-height: 0;
+    opacity: 0;
+    overflow: hidden;
+    margin: 0;
+    transition: max-height 0.5s ease, opacity 0.4s ease, margin 0.4s ease;
+  }
+  .desc { font-size: 0.9rem; color: var(--text-muted); }
+  .gallery-card:hover .desc, .gallery-card:focus-visible .desc { max-height: 6em; opacity: 1; margin-top: 0.4rem; }
+  .gallery-card:hover .img-credit, .gallery-card:focus-visible .img-credit { max-height: 4em; opacity: 1; margin-top: 0.5rem; }
+  .gallery-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px transparent;
+    transition: box-shadow 0.4s;
+    z-index: 2;
+    pointer-events: none;
+  }
+  .gallery-card:hover::after { box-shadow: inset 0 0 0 1px var(--accent), 0 0 40px var(--accent-glow); }
+
+  @media (hover: none) {
+    .desc { max-height: 6em; opacity: 1; margin-top: 0.4rem; }
+  }
+</style>
