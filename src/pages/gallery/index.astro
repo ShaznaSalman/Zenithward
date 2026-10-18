@@ -1,0 +1,79 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import GalleryCard from '@components/GalleryCard.astro';
+import { categoryLabels } from '@lib/format';
+
+const items = (await getCollection('gallery')).sort(
+  (a, b) => a.data.order - b.data.order || (b.data.date?.valueOf() ?? 0) - (a.data.date?.valueOf() ?? 0),
+);
+const categories = [...new Set(items.map((i) => i.data.category))];
+---
+
+<BaseLayout title="Gallery" description="Astrophotos of galaxies, nebulae, planets, the Moon and the Milky Way, each with full credits and capture details.">
+  <section class="page-hero">
+    <div class="container wide">
+      <span class="eyebrow">Gallery</span>
+      <h1 data-scramble>Old light, <em>new eyes.</em></h1>
+      <p class="lede">
+        Pictures made of photons older than cities: from the world's great observatories, each paired with a
+        <strong>try-it-yourself</strong> guide for a backyard telescope. Open any image and switch on <strong>Eyepiece view</strong> to explore it up close.
+      </p>
+      <div class="filters" role="group" aria-label="Filter by category">
+        <button class="tag filter is-active" data-cat="">All</button>
+        {categories.map((c) => <button class="tag filter" data-cat={c}>{categoryLabels[c]}</button>)}
+      </div>
+    </div>
+  </section>
+
+  <section class="container wide">
+    <div class="bento" id="gallery-grid">
+      {items.map((item, i) => <GalleryCard item={item} delay={i % 4} />)}
+    </div>
+    <p class="muted credits-note">All images are credited individually. See the full list on the <a href="/credits/">credits page</a>.</p>
+  </section>
+</BaseLayout>
+
+<script>
+  const buttons = document.querySelectorAll<HTMLButtonElement>('.filter');
+  const grid = document.getElementById('gallery-grid')!;
+  const cards = grid.querySelectorAll<HTMLElement>('[data-category]');
+  buttons.forEach((btn) =>
+    btn.addEventListener('click', () => {
+      const cat = btn.dataset.cat ?? '';
+      buttons.forEach((b) => b.classList.toggle('is-active', b === btn));
+      grid.classList.toggle('filtered', cat !== '');
+      cards.forEach((c) => (c.hidden = cat !== '' && c.dataset.category !== cat));
+    }),
+  );
+</script>
+
+<style>
+  .filters { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1.5rem; }
+  .filter { background: transparent; cursor: pointer; font: inherit; font-size: 0.8rem; }
+  .filter.is-active, .filter:hover { border-color: var(--accent); color: var(--accent); }
+
+  .bento {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(4, 1fr);
+    grid-auto-rows: clamp(220px, 17vw, 330px);
+    grid-auto-flow: dense;
+  }
+  /* Feature tiles: big, wide and tall variations make a mosaic */
+  .bento:not(.filtered) > :global(:nth-child(1)) { grid-column: span 2; grid-row: span 2; }
+  .bento:not(.filtered) > :global(:nth-child(4)) { grid-column: span 2; }
+  .bento:not(.filtered) > :global(:nth-child(6)) { grid-row: span 2; }
+  .bento:not(.filtered) > :global(:nth-child(9)) { grid-column: span 2; grid-row: span 2; }
+  .bento:not(.filtered) > :global(:nth-child(12)) { grid-column: span 2; }
+  .bento > :global([hidden]) { display: none; }
+  .credits-note { font-size: 0.85rem; margin-top: 2rem; }
+
+  @media (max-width: 1000px) {
+    .bento { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 560px) {
+    .bento { grid-template-columns: 1fr; grid-auto-rows: 280px; }
+    .bento > :global(*) { grid-column: auto !important; grid-row: auto !important; }
+  }
+</style>
