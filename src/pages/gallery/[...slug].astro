@@ -1,0 +1,143 @@
+---
+import { getCollection, getEntry, render, type CollectionEntry } from 'astro:content';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import Eyepiece from '@components/fx/Eyepiece.astro';
+import { formatDate, categoryLabels } from '@lib/format';
+import { getCredit } from '@lib/credits';
+
+export async function getStaticPaths() {
+  const items = (await getCollection('gallery')).sort((a, b) => a.data.order - b.data.order);
+  return items.map((item, i) => ({
+    params: { slug: item.id },
+    props: { item, prev: items[i - 1], next: items[i + 1] },
+  }));
+}
+
+interface Props {
+  item: CollectionEntry<'gallery'>;
+  prev?: CollectionEntry<'gallery'>;
+  next?: CollectionEntry<'gallery'>;
+}
+
+const { item, prev, next } = Astro.props;
+const { Content } = await render(item);
+const d = item.data;
+const credit = getCredit(d.image);
+const photographer = d.photographer ? await getEntry(d.photographer) : undefined;
+
+const specs: [string, string | number | undefined][] = [
+  ['Target', d.target],
+  ['Date', d.date && formatDate(d.date)],
+  ['Location', d.location],
+  ['Bortle class', d.bortle],
+  ['Telescope / lens', d.equipment.telescope],
+  ['Camera', d.equipment.camera],
+  ['Mount', d.equipment.mount],
+  ['Filters', d.equipment.filters],
+  ['Total integration', d.acquisition.totalIntegration],
+  ['Sub-exposure', d.acquisition.subExposure],
+  ['Frames', d.acquisition.frames],
+  ['ISO / Gain', d.acquisition.isoOrGain],
+];
+const shown = specs.filter(([, v]) => v !== undefined && v !== '');
+---
+
+<BaseLayout title={d.title} description={d.description} image={d.image} type="article">
+  <div class="container wide">
+    <a href="/gallery/" class="back">← Back to gallery</a>
+
+    <Eyepiece src={d.image} alt={`${d.title}: ${d.target}`} transitionName={`photo-${item.id}`} />
+
+    <div class="layout">
+      <div class="prose content">
+        <span class="eyebrow">{categoryLabels[d.category]}</span>
+        <h1>{d.title}</h1>
+        <p class="lead muted">{d.description}</p>
+        {photographer && <p class="shot-by">Photo by <a href={`/team/${photographer.id}/`}>{photographer.data.name}</a></p>}
+        <Content />
+      </div>
+
+      <aside class="specs card">
+        <div class="card-body">
+          <h2>Details</h2>
+          <dl>
+            {
+              shown.map(([k, v]) => (
+                <>
+                  <dt>{k}</dt>
+                  <dd>{v}</dd>
+                </>
+              ))
+            }
+          </dl>
+          {
+            d.processing.length > 0 && (
+              <>
+                <h3>Processing</h3>
+                <ol class="steps">{d.processing.map((s) => <li>{s}</li>)}</ol>
+              </>
+            )
+          }
+          {
+            credit && (
+              <div class="credit-box">
+                <h3>Image credit</h3>
+                <p>{credit.credit}</p>
+                <p class="muted">
+                  {credit.license} ·{' '}
+                  <a href={credit.source} target="_blank" rel="noopener">
+                    Source ↗
+                  </a>
+                </p>
+              </div>
+            )
+          }
+        </div>
+      </aside>
+    </div>
+
+    <nav class="pager" aria-label="More images">
+      {prev ? <a class="pager-link" href={`/gallery/${prev.id}/`} style={`--bg-img:url('${prev.data.image}')`}><span class="muted">← Previous</span><strong>{prev.data.title}</strong></a> : <span />}
+      {next && <a class="pager-link next" href={`/gallery/${next.id}/`} style={`--bg-img:url('${next.data.image}')`}><span class="muted">Next →</span><strong>{next.data.title}</strong></a>}
+    </nav>
+  </div>
+</BaseLayout>
+
+<style>
+  .back { display: inline-block; margin: 2rem 0 1rem; font-size: 0.9rem; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 2.5rem; align-items: start; margin-top: 2.5rem; }
+  .content { margin: 0; }
+  .lead { font-size: 1.15rem; }
+  .specs { position: sticky; top: 84px; }
+  .specs h2 { font-size: 1.2rem; margin: 0 0 1rem; }
+  .specs h3 { font-size: 1rem; margin: 1.5rem 0 0.5rem; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 0.5rem 1rem; margin: 0; font-size: 0.9rem; }
+  dt { color: var(--text-muted); }
+  dd { margin: 0; }
+  .steps { padding-left: 1.2rem; font-size: 0.9rem; color: var(--text-muted); margin: 0; }
+  .shot-by { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); }
+  .credit-box { border-top: 1px solid var(--border); margin-top: 1.5rem; }
+  .credit-box p { font-size: 0.85rem; margin: 0 0 0.4rem; }
+
+  .pager { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 4rem; }
+  .pager-link {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    padding: 2.5rem 1.5rem 1.25rem;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    overflow: hidden;
+    color: var(--text);
+    text-decoration: none;
+    background: linear-gradient(0deg, rgba(2, 3, 10, 0.92), rgba(2, 3, 10, 0.45)), var(--bg-img) center / cover;
+    transition: border-color 0.3s, transform 0.3s;
+  }
+  .pager-link:hover { border-color: var(--accent); transform: translateY(-3px); }
+  .pager-link.next { text-align: right; }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    .specs { position: static; }
+  }
+</style>
