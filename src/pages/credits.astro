@@ -1,0 +1,78 @@
+---
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { allCredits } from '@lib/credits';
+
+const credits = allCredits();
+---
+
+<BaseLayout title="Image credits" description="Credits and licences for every image used on this site.">
+  <section class="page-hero">
+    <div class="container">
+      <span class="eyebrow">Credits</span>
+      <h1>Borrowed <em>light</em></h1>
+      <p class="lede">
+        This site uses images generously shared by NASA, ESA, ESO, the Canadian Space Agency and independent
+        astrophotographers. Thank you! Each image is listed below with its licence and original source.
+      </p>
+    </div>
+  </section>
+
+  <div class="container">
+    <ul class="credit-list">
+      {
+        credits.map(([path, c], i) => (
+          <li class="credit-item" data-reveal style={`--d:${i % 4}`}>
+            <img src={path} alt="" loading="lazy" decoding="async" />
+            <div>
+              <strong>{c.title}</strong>
+              <p>{c.credit}</p>
+              <p class="muted">
+                <span class="license">{c.license}</span> ·{' '}
+                <a href={c.source} target="_blank" rel="noopener">
+                  Original source ↗
+                </a>
+              </p>
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+
+    <div class="prose notes">
+      <h2>About these licences</h2>
+      <ul>
+        <li><strong>CC BY 4.0 / CC BY-SA 3.0</strong>: free to use with attribution (and, for BY-SA, under the same licence).</li>
+        <li><strong>Public domain (NASA)</strong>: NASA imagery is generally not copyrighted. Credit is given as a courtesy, and NASA's logos and insignia may not be used to imply endorsement.</li>
+      </ul>
+      <p class="muted">Adding your own photos? Put them in <code>public/images/</code> and add an entry to <code>src/data/image-credits.json</code>.</p>
+    </div>
+  </div>
+</BaseLayout>
+
+<style>
+  .credit-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+    gap: 1rem;
+  }
+  .credit-item {
+    display: grid;
+    grid-template-columns: 96px 1fr;
+    gap: 1rem;
+    align-items: center;
+    padding: 0.75rem;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+  }
+  .credit-item img { width: 96px; height: 96px; object-fit: cover; border-radius: 6px; }
+  .credit-item p { margin: 0.2rem 0 0; font-size: 0.85rem; }
+  .license { color: var(--accent); }
+  .notes { margin: 3rem 0 0; }
+  @media (max-width: 520px) {
+    .credit-list { grid-template-columns: 1fr; }
+  }
+</style>
