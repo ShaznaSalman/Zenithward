@@ -1,0 +1,251 @@
+---
+import Icon from '@components/Icon.astro';
+/**
+ * "Eyepiece view": darkens the image except for a circular field of view that follows
+ * the pointer, magnified, with a reticle, like looking through a telescope eyepiece.
+ * Scroll (or use the buttons) to change magnification.
+ */
+interface Props {
+  src: string;
+  alt: string;
+  /** Shared-element name so the photo "flies" in from the gallery grid */
+  transitionName?: string;
+}
+const { src, alt, transitionName } = Astro.props;
+---
+
+<div class="eyepiece-wrap" data-eyepiece>
+  <div class="eyepiece-stage">
+    <img
+      class="gallery-media"
+      src={src}
+      alt={alt}
+      width="1600"
+      height="1200"
+      style={transitionName ? `view-transition-name: ${transitionName}` : undefined}
+    />
+    <div class="ep-glow" aria-hidden="true"></div>
+    <div class="ep-dark" aria-hidden="true"></div>
+    <div class="ep-lens" aria-hidden="true" style={`background-image:url('${src}')`}>
+      <span class="ep-reticle"></span>
+    </div>
+  </div>
+  <div class="ep-toolbar">
+    <button class="btn btn-ghost ep-toggle" type="button" aria-pressed="false"><Icon name="target" size={16} /> Eyepiece view</button>
+    <div class="ep-zoom" hidden>
+      <button type="button" class="ep-btn" data-z="-1" aria-label="Lower magnification">−</button>
+      <span class="ep-mag">×2.5</span>
+      <button type="button" class="ep-btn" data-z="1" aria-label="Higher magnification">+</button>
+    </div>
+    <a class="ep-full muted" href={src} target="_blank" rel="noopener">Open full image ↗</a>
+  </div>
+  <div class="lp">
+    <label class="lp-label" for={`lp-${src}`}>
+      <span class="lp-title">Your sky</span>
+      <span class="lp-value" data-lp="label">Bortle 1 · pristine dark site</span>
+    </label>
+    <input class="lp-range" id={`lp-${src}`} type="range" min="1" max="9" step="0.1" value="1" aria-describedby={`lp-help-${src}`} />
+    <div class="lp-scale" aria-hidden="true"><span>Dark site</span><span>Suburbs</span><span>City centre</span></div>
+    <p class="lp-help muted" id={`lp-help-${src}`}>
+      Drag to see how light pollution swallows faint detail. Space telescopes work above it; from the ground, darker skies
+      (or narrowband filters) win it back.
+    </p>
+  </div>
+</div>
+
+<script>
+  const BORTLE = ['', 'pristine dark site', 'truly dark site', 'rural sky', 'rural / suburban edge', 'suburban sky', 'bright suburban sky', 'suburban / urban edge', 'city sky', 'inner-city sky'];
+  document.querySelectorAll<HTMLElement>('[data-eyepiece]').forEach((wrap) => {
+    const stage = wrap.querySelector<HTMLElement>('.eyepiece-stage')!;
+    // light-pollution simulator
+    const range = wrap.querySelector<HTMLInputElement>('.lp-range')!;
+    const lpLabel = wrap.querySelector<HTMLElement>('[data-lp="label"]')!;
+    const setSky = () => {
+      const b = Number(range.value);
+      const k = (b - 1) / 8;
+      stage.style.setProperty('--k', k.toFixed(3));
+      stage.classList.toggle('lp-on', k > 0.001);
+      lpLabel.textContent = `Bortle ${Math.round(b)} · ${BORTLE[Math.round(b)]}`;
+      range.style.setProperty('--fill', `${k * 100}%`);
+    };
+    range.addEventListener('input', setSky);
+    setSky();
+    const img = stage.querySelector('img')!;
+    const lens = stage.querySelector<HTMLElement>('.ep-lens')!;
+    const toggle = wrap.querySelector<HTMLButtonElement>('.ep-toggle')!;
+    const zoomUi = wrap.querySelector<HTMLElement>('.ep-zoom')!;
+    const magLabel = wrap.querySelector<HTMLElement>('.ep-mag')!;
+    let on = false;
+    let zoom = 2.5;
+    let px = 0.5, py = 0.5;
+
+    function place() {
+      const r = img.getBoundingClientRect();
+      const s = stage.getBoundingClientRect();
+      const x = px * r.width;
+      const y = py * r.height;
+      const offX = r.left - s.left;
+      const offY = r.top - s.top;
+      const size = lens.offsetWidth;
+      lens.style.transform = `translate(${offX + x - size / 2}px, ${offY + y - size / 2}px)`;
+      lens.style.backgroundSize = `${r.width * zoom}px ${r.height * zoom}px`;
+      lens.style.backgroundPosition = `${-(x * zoom - size / 2)}px ${-(y * zoom - size / 2)}px`;
+      stage.style.setProperty('--x', `${offX + x}px`);
+      stage.style.setProperty('--y', `${offY + y}px`);
+      magLabel.textContent = `×${zoom.toFixed(1)}`;
+    }
+
+    function setZoom(z: number) {
+      zoom = Math.min(Math.max(z, 1.5), 6);
+      place();
+    }
+
+    toggle.addEventListener('click', () => {
+      on = !on;
+      stage.classList.toggle('ep-on', on);
+      toggle.setAttribute('aria-pressed', String(on));
+      zoomUi.hidden = !on;
+      place();
+    });
+
+    stage.addEventListener('pointermove', (e) => {
+      if (!on) return;
+      const r = img.getBoundingClientRect();
+      px = Math.min(Math.max((e.clientX - r.left) / r.width, 0), 1);
+      py = Math.min(Math.max((e.clientY - r.top) / r.height, 0), 1);
+      place();
+    });
+
+    stage.addEventListener(
+      'wheel',
+      (e) => {
+        if (!on) return;
+        e.preventDefault();
+        setZoom(zoom + (e.deltaY < 0 ? 0.3 : -0.3));
+      },
+      { passive: false },
+    );
+
+    wrap.querySelectorAll<HTMLButtonElement>('.ep-btn').forEach((b) =>
+      b.addEventListener('click', () => setZoom(zoom + Number(b.dataset.z) * 0.5)),
+    );
+    addEventListener('resize', () => on && place());
+  });
+</script>
+
+<style>
+  .eyepiece-stage {
+    position: relative;
+    background: #000;
+    border-radius: var(--radius);
+    overflow: hidden;
+    touch-action: pan-y;
+  }
+  /* Size the <img> box to the picture itself (no letterboxing) so lens maths matches pixels */
+  .eyepiece-stage { display: flex; justify-content: center; }
+  .eyepiece-stage img { width: auto; height: auto; max-width: 100%; max-height: 80vh; display: block; }
+  :global(:root[data-theme='red']) .ep-lens { filter: url(#nv-red) brightness(0.6); }
+  /* Light pollution: sky glow adds a bright, orange-grey background that drowns faint light */
+  .ep-glow {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    mix-blend-mode: screen;
+    opacity: calc(var(--k, 0) * 0.85);
+    background:
+      linear-gradient(0deg, rgba(255, 150, 70, 0.8) 0%, rgba(190, 140, 115, 0.5) 45%, rgba(110, 110, 130, 0.38) 100%);
+  }
+  /* the whole frame (photo + surrounding sky) loses contrast together, so there's no visible box */
+  .eyepiece-stage.lp-on {
+    filter: contrast(calc(1 - 0.55 * var(--k))) saturate(calc(1 - 0.5 * var(--k)));
+  }
+  .lp {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+    margin-top: 1.25rem;
+    padding: 1rem 1.2rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg-card);
+  }
+  .lp-label { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
+  .lp-title { font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); }
+  .lp-value { font-family: var(--font-display); font-size: 1.1rem; }
+  .lp-range {
+    width: 100%;
+    height: 28px;
+    appearance: none;
+    background: transparent;
+    cursor: pointer;
+  }
+  .lp-range::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 6px;
+    background: linear-gradient(90deg, #0b1030, #3b3a6a 45%, #b9773d 80%, #ffb36b);
+  }
+  .lp-range::-moz-range-track { height: 6px; border-radius: 6px; background: linear-gradient(90deg, #0b1030, #3b3a6a 45%, #b9773d 80%, #ffb36b); }
+  .lp-range::-webkit-slider-thumb {
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    margin-top: -7px;
+    border-radius: 50%;
+    background: #fff;
+    border: 3px solid var(--accent);
+    box-shadow: 0 0 12px var(--accent-glow);
+  }
+  .lp-range::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 3px solid var(--accent); }
+  .lp-scale { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); }
+  .lp-help { font-size: 0.85rem; margin: 0.25rem 0 0; }
+  .ep-dark, .ep-lens { opacity: 0; pointer-events: none; transition: opacity 0.4s; }
+  .ep-on { cursor: none; touch-action: none; }
+  .ep-on .ep-dark, .ep-on .ep-lens { opacity: 1; }
+  .ep-dark {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at var(--x, 50%) var(--y, 50%), transparent 0, transparent 118px, rgba(0, 0, 0, 0.9) 122px);
+  }
+  .ep-lens {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 240px;
+    height: 240px;
+    border-radius: 50%;
+    background-repeat: no-repeat;
+    background-color: #000;
+    box-shadow:
+      0 0 0 3px rgba(20, 20, 30, 0.95),
+      0 0 0 6px rgba(120, 130, 170, 0.35),
+      inset 0 0 40px 12px rgba(0, 0, 0, 0.85);
+    will-change: transform;
+  }
+  .ep-reticle, .ep-reticle::before, .ep-reticle::after { position: absolute; content: ''; }
+  .ep-reticle { inset: 0; border-radius: 50%; }
+  .ep-reticle::before { left: 50%; top: 18%; bottom: 18%; width: 1px; background: rgba(255, 80, 80, 0.55); }
+  .ep-reticle::after { top: 50%; left: 18%; right: 18%; height: 1px; background: rgba(255, 80, 80, 0.55); }
+
+  .ep-toolbar { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin-top: 0.85rem; }
+  .ep-toggle { padding: 0.5rem 1rem; font-size: 0.9rem; }
+  .ep-toggle[aria-pressed='true'] { background: var(--accent); color: var(--bg); }
+  .ep-zoom { display: inline-flex; align-items: center; gap: 0.5rem; }
+  .ep-zoom[hidden] { display: none; }
+  .ep-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text);
+    font-size: 1.1rem;
+    cursor: pointer;
+  }
+  .ep-mag { font-family: var(--font-mono); font-size: 0.9rem; min-width: 3.5ch; text-align: center; }
+  .ep-full { margin-left: auto; font-size: 0.85rem; }
+
+  @media (max-width: 600px) {
+    .ep-lens { width: 170px; height: 170px; }
+    .ep-dark { background: radial-gradient(circle at var(--x, 50%) var(--y, 50%), transparent 0, transparent 83px, rgba(0, 0, 0, 0.9) 86px); }
+  }
+</style>
