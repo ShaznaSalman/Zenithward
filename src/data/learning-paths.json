@@ -1,0 +1,44 @@
+{
+  "paths": [
+    {
+      "id": "beginner",
+      "title": "Stargazing Basics",
+      "level": "Beginner",
+      "icon": "eye",
+      "description": "Start with your eyes and a pair of binoculars. Learn the sky, the constellations and how to find dark skies.",
+      "order": 1
+    },
+    {
+      "id": "sun-moon",
+      "title": "The Sun & Moon",
+      "level": "Beginner",
+      "icon": "moon",
+      "description": "Our two brightest neighbours, live: today's Moon and Sun for your location, how phases, seasons and twilight work, and plenty of surprising facts.",
+      "order": 1.5
+    },
+    {
+      "id": "telescopes",
+      "title": "Telescopes & Observing",
+      "level": "Intermediate",
+      "icon": "telescope",
+      "description": "Choose your first telescope, understand magnification and aperture, and plan observing sessions.",
+      "order": 2
+    },
+    {
+      "id": "astrophotography",
+      "title": "Astrophotography",
+      "level": "Intermediate",
+      "icon": "camera",
+      "description": "From smartphone Moon shots to tracked deep-sky imaging: exposure, focus, tracking and calibration frames.",
+      "order": 3
+    },
+    {
+      "id": "processing",
+      "title": "Image Processing",
+      "level": "Advanced",
+      "icon": "processing",
+      "description": "Stacking, stretching, colour calibration and noise reduction: turning raw data into a final image.",
+      "order": 4
+    }
+  ]
+}
