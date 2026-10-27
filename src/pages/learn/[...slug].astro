@@ -1,0 +1,119 @@
+---
+import Icon from '@components/Icon.astro';
+import { getCollection, getEntry, render, type CollectionEntry } from 'astro:content';
+import BaseLayout from '@layouts/BaseLayout.astro';
+
+export async function getStaticPaths() {
+  const lessons = await getCollection('learn', ({ data }) => !data.draft);
+  return lessons.map((lesson) => ({ params: { slug: lesson.id }, props: { lesson } }));
+}
+
+interface Props {
+  lesson: CollectionEntry<'learn'>;
+}
+
+const { lesson } = Astro.props;
+const { Content, headings } = await render(lesson);
+const path = await getEntry(lesson.data.path);
+
+// Prev / next lesson within the same path
+const siblings = (await getCollection('learn', ({ data }) => !data.draft && data.path.id === lesson.data.path.id)).sort(
+  (a, b) => a.data.order - b.data.order,
+);
+const idx = siblings.findIndex((l) => l.id === lesson.id);
+const prev = siblings[idx - 1];
+const next = siblings[idx + 1];
+const toc = headings.filter((h) => h.depth === 2);
+---
+
+<BaseLayout title={lesson.data.title} description={lesson.data.description} type="article">
+  <div class="container layout">
+    <aside class="sidebar">
+      <a href={`/learn/#${path?.id}`} class="back">← {path?.data.title}</a>
+      <ol class="sibling-list">
+        {
+          siblings.map((s) => (
+            <li>
+              <a href={`/learn/${s.id}/`} aria-current={s.id === lesson.id ? 'page' : undefined}>
+                {s.data.title}
+              </a>
+            </li>
+          ))
+        }
+      </ol>
+      {
+        toc.length > 0 && (
+          <>
+            <h2 class="toc-title">On this page</h2>
+            <ul class="toc">
+              {toc.map((h) => (
+                <li>
+                  <a href={`#${h.slug}`}>{h.text}</a>
+                </li>
+              ))}
+            </ul>
+          </>
+        )
+      }
+    </aside>
+
+    <article class="prose lesson">
+      <span class="eyebrow"><Icon name={path?.data.icon ?? 'sparkle'} size={15} /> {path?.data.title} · Lesson {idx + 1} of {siblings.length}</span>
+      <h1>{lesson.data.title}</h1>
+      <p class="lead muted">{lesson.data.description}</p>
+      <Content />
+
+      <div class="complete">
+        <button class="btn" id="mark-done" type="button" data-lesson={lesson.id}>✓ Mark lesson complete</button>
+      </div>
+
+      <nav class="pager" aria-label="Lesson navigation">
+        {prev ? <a class="card pager-link" href={`/learn/${prev.id}/`}><span class="muted">← Previous</span><strong>{prev.data.title}</strong></a> : <span />}
+        {next && <a class="card pager-link next" href={`/learn/${next.id}/`}><span class="muted">Next →</span><strong>{next.data.title}</strong></a>}
+      </nav>
+    </article>
+  </div>
+</BaseLayout>
+
+<script>
+  const btn = document.getElementById('mark-done') as HTMLButtonElement;
+  const id = btn.dataset.lesson!;
+  let done: string[] = [];
+  try { done = JSON.parse(localStorage.getItem('lessons-done') ?? '[]'); } catch {}
+
+  const render = () => {
+    const isDone = done.includes(id);
+    btn.textContent = isDone ? '✓ Completed (click to undo)' : '✓ Mark lesson complete';
+    btn.classList.toggle('btn-ghost', isDone);
+  };
+  btn.addEventListener('click', () => {
+    done = done.includes(id) ? done.filter((d) => d !== id) : [...done, id];
+    try { localStorage.setItem('lessons-done', JSON.stringify(done)); } catch {}
+    render();
+  });
+  render();
+</script>
+
+<style>
+  .layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 3rem; padding-top: 3rem; }
+  .sidebar { position: sticky; top: 84px; align-self: start; font-size: 0.9rem; }
+  .back { display: block; margin-bottom: 1rem; font-weight: 600; }
+  .sibling-list { padding-left: 1.2rem; margin: 0 0 2rem; display: grid; gap: 0.4rem; }
+  .sibling-list a { color: var(--text-muted); }
+  .sibling-list a[aria-current='page'] { color: var(--accent); font-weight: 600; }
+  .toc-title { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--text-muted); margin: 0 0 0.5rem; }
+  .toc { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.35rem; }
+  .toc a { color: var(--text-muted); }
+  .toc a:hover { color: var(--accent); }
+  .lesson { margin: 0; }
+  .lead { font-size: 1.15rem; }
+  .complete { margin: 3rem 0 2rem; }
+  .pager { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .pager-link { padding: 1rem 1.25rem; display: flex !important; flex-direction: column; gap: 0.2rem; }
+  .pager-link.next { text-align: right; }
+  .pager-link .muted { font-size: 0.85rem; }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    .sidebar { position: static; }
+  }
+</style>
