@@ -1,0 +1,51 @@
+---
+import Icon from '@components/Icon.astro';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import toolsData from '@data/tools.json';
+
+interface Props {
+  slug: string;
+}
+const { slug } = Astro.props;
+const tool = toolsData.tools.find((t) => t.slug === slug);
+if (!tool) throw new Error(`Unknown tool slug "${slug}". Add it to src/data/tools.json.`);
+const others = toolsData.tools.filter((t) => t.slug !== slug);
+---
+
+<BaseLayout title={tool.title} description={tool.description}>
+  <section class="page-hero">
+    <div class="container">
+      <a href="/tools/" class="back">← All tools</a>
+      <span class="eyebrow"><Icon name={tool.icon} size={15} /> Interactive tool</span>
+      <h1>{tool.title}</h1>
+      <p>{tool.description}</p>
+    </div>
+  </section>
+
+  <div class="container">
+    <slot />
+    <div class="prose explainer">
+      <slot name="explainer" />
+    </div>
+
+    <h2 class="more">More tools</h2>
+    <div class="grid">
+      {
+        others.map((t) => (
+          <a class="card" href={`/tools/${t.slug}/`}>
+            <div class="card-body">
+              <h3 class="with-icon"><Icon name={t.icon} size={20} /> {t.title}</h3>
+              <p>{t.description}</p>
+            </div>
+          </a>
+        ))
+      }
+    </div>
+  </div>
+</BaseLayout>
+
+<style>
+  .back { display: inline-block; font-size: 0.9rem; margin-bottom: 1.5rem; }
+  .explainer { margin: 3rem 0 0; max-width: var(--maxw-prose); }
+  .more { margin-top: 4rem; }
+</style>

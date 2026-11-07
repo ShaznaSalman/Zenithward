@@ -1,0 +1,28 @@
+{
+  "tools": [
+    {
+      "slug": "exposure",
+      "title": "Exposure Calculator",
+      "icon": "timer",
+      "description": "Find the longest untracked exposure before stars trail, using the NPF and 500 rules."
+    },
+    {
+      "slug": "fov",
+      "title": "Field of View Calculator",
+      "icon": "frame",
+      "description": "See how much sky your telescope and camera capture, and your image scale in arcsec/pixel."
+    },
+    {
+      "slug": "moon",
+      "title": "Moon Phase Calendar",
+      "icon": "moon",
+      "description": "Plan dark-sky nights with a monthly moon phase and illumination calendar."
+    },
+    {
+      "slug": "bortle",
+      "title": "Bortle Scale Explorer",
+      "icon": "skyglow",
+      "description": "Slide through the 9 classes of light pollution and see how the night sky changes."
+    }
+  ]
+}
