@@ -1,0 +1,52 @@
+---
+title: "Your First Milky Way Photo"
+description: "Camera, tripod and a dark sky: how to plan and shoot the Milky Way, with interactive planning tools."
+path: astrophotography
+order: 2
+minutes: 12
+---
+
+import ExposureCalculator from '@components/tools/ExposureCalculator.astro';
+import MoonPhase from '@components/tools/MoonPhase.astro';
+
+## What you need
+
+- A camera with manual mode (DSLR, mirrorless, or even a recent phone with night mode)
+- A **wide, fast lens**: 14–24 mm at f/2.8 or faster is ideal
+- A sturdy tripod
+- A remote shutter, or the camera's 2-second timer
+
+## Step 1: Plan around the Moon
+
+You need a dark, moonless sky. Here's tonight's Moon:
+
+<MoonPhase compact />
+
+The Milky Way's bright core is best seen from roughly **March to October**, low in the south for Northern Hemisphere observers.
+
+## Step 2: Camera settings
+
+| Setting | Value |
+| --- | --- |
+| Mode | Manual (M) |
+| Aperture | Widest available (f/1.8 – f/2.8) |
+| ISO | 1600 – 6400 |
+| White balance | ~3800 K |
+| Format | RAW |
+| Image stabilisation | **Off** on a tripod |
+
+## Step 3: Find your maximum exposure
+
+Too long and the stars trail. Enter your lens and camera:
+
+<ExposureCalculator />
+
+## Step 4: Focus on the stars
+
+Autofocus won't work in the dark. Switch to **manual focus**, turn on live view, zoom in 10× on a bright star, and adjust focus until the star is the smallest possible point.
+
+## Step 5: Shoot lots of frames
+
+Take 20 or more identical frames. In the [processing path](/learn/#processing) you'll learn to **stack** them to dramatically reduce noise.
+
+> **Exercise:** Pick the next moonless, clear night and shoot 20 frames of any part of the sky. Bring them to the next lesson.
