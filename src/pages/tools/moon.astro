@@ -1,0 +1,22 @@
+---
+import ToolLayout from '@layouts/ToolLayout.astro';
+import MoonPhase from '@components/tools/MoonPhase.astro';
+---
+
+<ToolLayout slug="moon">
+  <MoonPhase />
+  <Fragment slot="explainer">
+    <h2>Why the Moon matters</h2>
+    <p>
+      A bright Moon washes out faint galaxies and nebulae just like city light pollution does. Most deep-sky imagers
+      plan their broadband sessions for the <strong>week either side of New Moon</strong>.
+    </p>
+    <h2>Making the most of a bright Moon</h2>
+    <ul>
+      <li><strong>Narrowband imaging</strong> (H-alpha, OIII, SII filters) cuts through moonlight remarkably well.</li>
+      <li><strong>Planets and double stars</strong> are barely affected by the Moon.</li>
+      <li><strong>The Moon itself!</strong> The terminator (the line between day and night) shows the most dramatic craters, so try it around first and last quarter.</li>
+    </ul>
+    <p class="muted">Phase calculations use the mean synodic month and are accurate to within a few hours, which is fine for planning.</p>
+  </Fragment>
+</ToolLayout>

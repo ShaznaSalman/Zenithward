@@ -1,0 +1,157 @@
+---
+/**
+ * Moon phase widget. compact = small "tonight" card (home page);
+ * otherwise shows a full month calendar with a date picker.
+ */
+interface Props {
+  compact?: boolean;
+}
+const { compact = false } = Astro.props;
+---
+
+<div class:list={['tool-panel', 'moon-widget', { compact }]} data-compact={compact ? 'true' : 'false'}>
+  <div class="moon-today">
+    <div class="moon-emoji" data-moon="emoji"></div>
+    <div>
+      <span class="eyebrow" data-moon="date">Tonight</span>
+      <h3 data-moon="name">Loading…</h3>
+      <p class="muted"><span data-moon="illum">–</span> illuminated · day <span data-moon="age">–</span> of 29.5</p>
+      <p data-moon="advice"></p>
+    </div>
+  </div>
+
+  {
+    !compact && (
+      <>
+        <div class="moon-controls">
+          <button class="btn btn-ghost" type="button" data-moon="prev">← Prev</button>
+          <strong data-moon="month">–</strong>
+          <button class="btn btn-ghost" type="button" data-moon="next">Next →</button>
+        </div>
+        <div class="moon-grid" data-moon="grid" role="group" aria-label="Moon phases this month" />
+        <p class="muted legend">Tip: the week either side of New Moon is prime deep-sky imaging time.</p>
+      </>
+    )
+  }
+</div>
+
+<script>
+  import { getMoonInfo, moonSvg } from '@lib/moon';
+
+  document.querySelectorAll<HTMLElement>('.moon-widget').forEach((root) => {
+    const q = (k: string) => root.querySelector<HTMLElement>(`[data-moon="${k}"]`);
+    const compact = root.dataset.compact === 'true';
+    let today = new Date();
+    let shown: Date | null = null; // a day picked in the calendar; null = live "tonight"
+
+    function showDay(date: Date, picked = true) {
+      shown = picked && date.toDateString() !== new Date().toDateString() ? date : null;
+      const m = getMoonInfo(date);
+      q('emoji')!.innerHTML = moonSvg(m.phase, { size: compact ? 92 : 120, texture: true });
+      q('name')!.textContent = m.name;
+      q('illum')!.textContent = `${Math.round(m.illumination * 100)}%`;
+      q('age')!.textContent = m.age.toFixed(1);
+      q('advice')!.textContent = m.advice;
+      q('date')!.textContent =
+        date.toDateString() === today.toDateString()
+          ? 'Tonight'
+          : date.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+    }
+
+    showDay(today, false);
+    // keep "Tonight" live: update every 15 minutes and whenever the tab is shown again
+    const tickLive = () => {
+      if (document.hidden || shown) return;
+      const was = today.toDateString();
+      today = new Date();
+      showDay(today, false);
+      if (!compact && today.toDateString() !== was) renderMonth?.();
+    };
+    setInterval(tickLive, 15 * 60_000);
+    document.addEventListener('visibilitychange', tickLive);
+    let renderMonth: (() => void) | undefined;
+    if (compact) return;
+
+    let view = new Date(today.getFullYear(), today.getMonth(), 1);
+    const grid = q('grid')!;
+
+    renderMonth = function () {
+      q('month')!.textContent = view.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+      grid.innerHTML = '';
+      ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].forEach((d) => {
+        const el = document.createElement('div');
+        el.className = 'dow';
+        el.textContent = d;
+        grid.appendChild(el);
+      });
+      const firstDow = (view.getDay() + 6) % 7;
+      for (let i = 0; i < firstDow; i++) grid.appendChild(document.createElement('div'));
+
+      const days = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate();
+      for (let d = 1; d <= days; d++) {
+        const date = new Date(view.getFullYear(), view.getMonth(), d, 21); // ~9pm local
+        const m = getMoonInfo(date);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'day';
+        if (date.toDateString() === new Date().toDateString()) btn.classList.add('is-today');
+        if (m.illumination < 0.15) btn.classList.add('is-dark');
+        // accessible name comes from the content itself, so screen readers hear what's on screen plus context
+        btn.innerHTML = `<span class="d">${d}</span><span class="sr-only"> ${date.toLocaleDateString(undefined, { weekday: 'long', month: 'long' })}, ${m.name},</span><span class="e" aria-hidden="true">${moonSvg(m.phase, { size: 30 })}</span><span class="i">${Math.round(m.illumination * 100)}%</span><span class="sr-only"> lit</span>`;
+        btn.addEventListener('click', () => showDay(date));
+        grid.appendChild(btn);
+      }
+    }
+
+    q('prev')!.addEventListener('click', () => { view.setMonth(view.getMonth() - 1); renderMonth!(); });
+    q('next')!.addEventListener('click', () => { view.setMonth(view.getMonth() + 1); renderMonth!(); });
+    renderMonth!();
+  });
+</script>
+
+<style>
+  .moon-today { display: flex; gap: 1.25rem; align-items: center; }
+  .moon-today h3 { margin: 0 0 0.25rem; }
+  .moon-today p { margin: 0.2rem 0; }
+  .moon-emoji { line-height: 0; flex: none; filter: drop-shadow(0 0 22px rgba(230, 225, 210, 0.18)); }
+  .moon-emoji :global(svg) { display: block; }
+  
+
+  .moon-controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 2rem 0 1rem;
+  }
+  .moon-controls .btn { padding: 0.4rem 0.9rem; }
+
+  .moon-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.4rem; }
+  .moon-grid :global(.dow) { text-align: center; font-size: 0.75rem; color: var(--text-muted); padding-bottom: 0.25rem; }
+  .moon-grid :global(.day) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.1rem;
+    padding: 0.45rem 0.2rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--bg-elev);
+    color: var(--text);
+    cursor: pointer;
+    font: inherit;
+  }
+  .moon-grid :global(.day:hover) { border-color: var(--accent); }
+  .moon-grid :global(.is-today) { border-color: var(--accent); box-shadow: 0 0 12px var(--accent-glow); }
+  .moon-grid :global(.is-dark) { background: color-mix(in srgb, var(--success) 12%, var(--bg-elev)); }
+  .moon-grid :global(.d) { font-size: 0.75rem; color: var(--text-muted); }
+  .moon-grid :global(.e) { line-height: 0; }
+  .moon-grid :global(.i) { font-size: 0.65rem; color: var(--text-muted); }
+  .legend { font-size: 0.85rem; margin-top: 1rem; }
+
+  @media (max-width: 520px) {
+    .moon-emoji :global(svg) { width: 76px; height: 76px; }
+    .moon-today { gap: 1rem; align-items: flex-start; }
+    .moon-grid :global(.i) { display: none; }
+    .moon-grid :global(.e svg) { width: 22px; height: 22px; }
+  }
+</style>
