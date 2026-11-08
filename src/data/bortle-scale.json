@@ -1,0 +1,13 @@
+{
+  "levels": [
+    { "class": 1, "name": "Excellent dark-sky site", "nelm": "7.6–8.0", "color": "#000000", "description": "Zodiacal light, gegenschein and airglow visible. The Milky Way casts shadows. M33 is a direct-vision object." },
+    { "class": 2, "name": "Typical truly dark site", "nelm": "7.1–7.5", "color": "#2a2a3a", "description": "Summer Milky Way highly structured. Airglow may be faintly visible near the horizon." },
+    { "class": 3, "name": "Rural sky", "nelm": "6.6–7.0", "color": "#1b3a5c", "description": "Some light pollution on the horizon. Milky Way still appears complex. Clouds lit from below near the horizon." },
+    { "class": 4, "name": "Rural/suburban transition", "nelm": "6.1–6.5", "color": "#1f6b3a", "description": "Light domes visible over towns. Milky Way impressive overhead but lacks detail near the horizon." },
+    { "class": 5, "name": "Suburban sky", "nelm": "5.6–6.0", "color": "#a6a020", "description": "Milky Way weak or invisible near the horizon, washed out overhead. Light sources in most directions." },
+    { "class": 6, "name": "Bright suburban sky", "nelm": "5.1–5.5", "color": "#c47a1d", "description": "Milky Way only visible near the zenith. Sky glows greyish-white up to 35° above the horizon." },
+    { "class": 7, "name": "Suburban/urban transition", "nelm": "4.6–5.0", "color": "#b8401e", "description": "Entire sky has a grey-white hue. Milky Way invisible. M44 and M31 barely glimpsed." },
+    { "class": 8, "name": "City sky", "nelm": "4.1–4.5", "color": "#c9c9c9", "description": "Sky glows white or orange. You can read newspaper headlines without a light. Only bright Messier objects visible." },
+    { "class": 9, "name": "Inner-city sky", "nelm": "≤4.0", "color": "#ffffff", "description": "Entire sky brightly lit. Many constellation stars invisible. Only the Moon, planets and a few bright star clusters are observable." }
+  ]
+}
