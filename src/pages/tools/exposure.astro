@@ -1,0 +1,28 @@
+---
+import ToolLayout from '@layouts/ToolLayout.astro';
+import ExposureCalculator from '@components/tools/ExposureCalculator.astro';
+---
+
+<ToolLayout slug="exposure">
+  <ExposureCalculator />
+  <Fragment slot="explainer">
+    <h2>Why stars trail</h2>
+    <p>
+      The Earth rotates about 15 arcseconds per second. On a fixed tripod, every star drifts across your sensor during
+      the exposure. Leave the shutter open too long and pinpoint stars become short streaks.
+    </p>
+    <h2>The 500 rule vs. the NPF rule</h2>
+    <p>
+      The classic <strong>500 rule</strong> (500 ÷ focal length × crop factor) was designed for film. Modern sensors
+      have tiny pixels that reveal trailing much sooner, so it often gives slightly trailed stars.
+    </p>
+    <p>
+      The <strong>NPF rule</strong> (developed by the Société Astronomique de France) also accounts for aperture and
+      pixel pitch: <code>t = (35 × N + 30 × p) ÷ f</code>. It's a better default for digital cameras.
+    </p>
+    <blockquote>
+      Tip: stars near the celestial pole move slower than stars near the celestial equator, so pointing north (or south
+      in the Southern Hemisphere) buys you a little extra time.
+    </blockquote>
+  </Fragment>
+</ToolLayout>

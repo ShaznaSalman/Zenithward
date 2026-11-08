@@ -1,0 +1,85 @@
+---
+/**
+ * Untracked exposure calculator: the "500 rule" and the more accurate NPF rule.
+ * NPF: t = (35 × N + 30 × p) / f   (N = f-number, p = pixel pitch µm, f = focal length mm)
+ */
+---
+
+<div class="tool-panel" id="exposure-calc">
+  <div class="field-row">
+    <div class="field">
+      <label for="ec-focal">Focal length (mm)</label>
+      <input id="ec-focal" type="number" min="1" step="1" value="24" />
+    </div>
+    <div class="field">
+      <label for="ec-aperture">Aperture (f-number)</label>
+      <input id="ec-aperture" type="number" min="0.95" step="0.1" value="2.8" />
+    </div>
+    <div class="field">
+      <label for="ec-sensor">Sensor</label>
+      <select id="ec-sensor">
+        <option value="1" data-pixel="5.9">Full frame (24 MP)</option>
+        <option value="1" data-pixel="4.4">Full frame (45 MP)</option>
+        <option value="1.5" data-pixel="3.9" selected>APS-C (Nikon/Sony/Fuji)</option>
+        <option value="1.6" data-pixel="3.7">APS-C (Canon)</option>
+        <option value="2" data-pixel="3.3">Micro Four Thirds</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="ec-pixel">Pixel pitch (µm)</label>
+      <input id="ec-pixel" type="number" min="1" step="0.1" value="3.9" />
+    </div>
+  </div>
+
+  <div class="results-grid">
+    <div class="result">
+      <div class="result-value" id="ec-npf">–</div>
+      <div class="result-label">NPF rule (recommended): sharp stars</div>
+    </div>
+    <div class="result result-alt">
+      <div class="result-value" id="ec-500">–</div>
+      <div class="result-label">500 rule: quick estimate, may show slight trails</div>
+    </div>
+  </div>
+  <p class="muted hint">Want longer exposures? Use a star tracker, widen your lens, or stack many shorter frames.</p>
+</div>
+
+<script>
+  const $ = (id: string) => document.getElementById(id) as HTMLInputElement;
+  const focal = $('ec-focal');
+  const aperture = $('ec-aperture');
+  const pixel = $('ec-pixel');
+  const sensor = document.getElementById('ec-sensor') as HTMLSelectElement;
+  const outNpf = document.getElementById('ec-npf')!;
+  const out500 = document.getElementById('ec-500')!;
+
+  function calc() {
+    const f = parseFloat(focal.value);
+    const n = parseFloat(aperture.value);
+    const p = parseFloat(pixel.value);
+    const crop = parseFloat(sensor.value);
+    if (!(f > 0 && n > 0 && p > 0 && crop > 0)) {
+      outNpf.textContent = out500.textContent = '–';
+      return;
+    }
+    const npf = (35 * n + 30 * p) / f;
+    const r500 = 500 / (f * crop);
+    outNpf.textContent = `${npf.toFixed(1)} s`;
+    out500.textContent = `${r500.toFixed(1)} s`;
+  }
+
+  sensor.addEventListener('change', () => {
+    const opt = sensor.selectedOptions[0];
+    if (opt?.dataset.pixel) pixel.value = opt.dataset.pixel;
+    calc();
+  });
+  [focal, aperture, pixel].forEach((el) => el.addEventListener('input', calc));
+  calc();
+</script>
+
+<style>
+  .results-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; }
+  .result-alt { border-color: var(--border); }
+  .result-alt .result-value { color: var(--text); }
+  .hint { font-size: 0.9rem; margin: 1rem 0 0; }
+</style>
