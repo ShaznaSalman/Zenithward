@@ -1,0 +1,145 @@
+---
+/**
+ * Field-of-view & pixel-scale calculator with a visual frame vs. the full Moon.
+ * Presets come from src/data/gear.json.
+ */
+import gear from '@data/gear.json';
+---
+
+<div class="tool-panel" id="fov-calc">
+  <div class="field-row">
+    <div class="field">
+      <label for="fov-scope">Telescope / lens preset</label>
+      <select id="fov-scope">
+        <option value="">Custom</option>
+        {gear.telescopes.map((t) => <option value={t.focalLengthMm}>{t.name} ({t.focalLengthMm} mm)</option>)}
+      </select>
+    </div>
+    <div class="field">
+      <label for="fov-focal">Focal length (mm)</label>
+      <input id="fov-focal" type="number" min="1" value={gear.telescopes[0]?.focalLengthMm ?? 420} />
+    </div>
+    <div class="field">
+      <label for="fov-reducer">Reducer / Barlow (×)</label>
+      <input id="fov-reducer" type="number" min="0.3" step="0.05" value="1" />
+    </div>
+  </div>
+  <div class="field-row">
+    <div class="field">
+      <label for="fov-camera">Camera preset</label>
+      <select id="fov-camera">
+        <option value="">Custom</option>
+        {
+          gear.cameras.map((c) => (
+            <option value={c.id} data-w={c.sensorWidthMm} data-h={c.sensorHeightMm} data-p={c.pixelSizeUm}>
+              {c.name}
+            </option>
+          ))
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label for="fov-w">Sensor width (mm)</label>
+      <input id="fov-w" type="number" min="1" step="0.1" value="23.5" />
+    </div>
+    <div class="field">
+      <label for="fov-h">Sensor height (mm)</label>
+      <input id="fov-h" type="number" min="1" step="0.1" value="15.6" />
+    </div>
+    <div class="field">
+      <label for="fov-p">Pixel size (µm)</label>
+      <input id="fov-p" type="number" min="0.5" step="0.01" value="3.9" />
+    </div>
+  </div>
+
+  <div class="fov-output">
+    <div class="fov-stats">
+      <div class="result">
+        <div class="result-value" id="fov-dims">–</div>
+        <div class="result-label">Field of view (width × height)</div>
+      </div>
+      <div class="result">
+        <div class="result-value" id="fov-scale">–</div>
+        <div class="result-label">Image scale</div>
+      </div>
+    </div>
+    <figure class="fov-visual">
+      <svg id="fov-svg" viewBox="0 0 300 200" role="img" aria-label="Camera frame compared to the size of the full Moon">
+        <rect id="fov-frame" x="0" y="0" width="300" height="200" />
+        <circle id="fov-moon" cx="150" cy="100" r="10" />
+      </svg>
+      <figcaption class="muted">Your frame vs. the full Moon (~31′ across)</figcaption>
+    </figure>
+  </div>
+</div>
+
+<script>
+  const MOON_ARCMIN = 31;
+  const get = (id: string) => document.getElementById(id) as HTMLInputElement;
+  const scope = document.getElementById('fov-scope') as HTMLSelectElement;
+  const camera = document.getElementById('fov-camera') as HTMLSelectElement;
+  const focal = get('fov-focal');
+  const reducer = get('fov-reducer');
+  const w = get('fov-w');
+  const h = get('fov-h');
+  const p = get('fov-p');
+  const dims = document.getElementById('fov-dims')!;
+  const scale = document.getElementById('fov-scale')!;
+  const frame = document.getElementById('fov-frame')!;
+  const moon = document.getElementById('fov-moon')!;
+
+  const angle = (size: number, fl: number) => (2 * Math.atan(size / (2 * fl)) * 180) / Math.PI; // degrees
+  const fmt = (deg: number) => (deg >= 1 ? `${deg.toFixed(2)}°` : `${(deg * 60).toFixed(1)}′`);
+
+  function calc() {
+    const fl = parseFloat(focal.value) * parseFloat(reducer.value);
+    const sw = parseFloat(w.value);
+    const sh = parseFloat(h.value);
+    const px = parseFloat(p.value);
+    if (!(fl > 0 && sw > 0 && sh > 0)) return;
+
+    const fw = angle(sw, fl);
+    const fh = angle(sh, fl);
+    dims.textContent = `${fmt(fw)} × ${fmt(fh)}`;
+    scale.textContent = px > 0 ? `${((206.265 * px) / fl).toFixed(2)}″/px` : '–';
+
+    // Draw: fit the larger of (frame, moon) into the 300×200 box
+    const fwMin = fw * 60;
+    const fhMin = fh * 60;
+    const span = Math.max(fwMin / 300, fhMin / 200, MOON_ARCMIN / 180);
+    const rw = fwMin / span;
+    const rh = fhMin / span;
+    frame.setAttribute('x', String(150 - rw / 2));
+    frame.setAttribute('y', String(100 - rh / 2));
+    frame.setAttribute('width', String(rw));
+    frame.setAttribute('height', String(rh));
+    moon.setAttribute('r', String(MOON_ARCMIN / span / 2));
+  }
+
+  scope.addEventListener('change', () => {
+    if (scope.value) focal.value = scope.value;
+    calc();
+  });
+  camera.addEventListener('change', () => {
+    const o = camera.selectedOptions[0];
+    if (o?.dataset.w) {
+      w.value = o.dataset.w;
+      h.value = o.dataset.h!;
+      p.value = o.dataset.p!;
+    }
+    calc();
+  });
+  [focal, reducer, w, h, p].forEach((el) => el.addEventListener('input', calc));
+  calc();
+</script>
+
+<style>
+  .fov-output { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; align-items: center; }
+  .fov-stats { display: grid; gap: 1rem; }
+  .fov-visual { margin: 0; text-align: center; }
+  .fov-visual svg { width: 100%; background: #02030a; border-radius: var(--radius-sm); border: 1px solid var(--border); }
+  #fov-frame { fill: rgba(142, 168, 255, 0.08); stroke: var(--accent); stroke-width: 1.5; }
+  #fov-moon { fill: #d9d6c8; opacity: 0.9; }
+  figcaption { font-size: 0.85rem; margin-top: 0.5rem; }
+  @media (max-width: 700px) { .fov-output { grid-template-columns: 1fr; } }
+</style>

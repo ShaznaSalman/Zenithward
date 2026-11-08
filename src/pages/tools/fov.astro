@@ -1,0 +1,32 @@
+---
+import ToolLayout from '@layouts/ToolLayout.astro';
+import FovCalculator from '@components/tools/FovCalculator.astro';
+---
+
+<ToolLayout slug="fov">
+  <FovCalculator />
+  <Fragment slot="explainer">
+    <h2>Choosing a target that fits</h2>
+    <p>
+      Your field of view depends on two things: focal length and sensor size. Big targets like the Andromeda Galaxy
+      (about 3° across) need short focal lengths, while small galaxies and planetary nebulae need long ones.
+    </p>
+    <h2>What is image scale?</h2>
+    <p>
+      Image scale (arcseconds per pixel) tells you how much sky each pixel covers:
+      <code>206.265 × pixel size (µm) ÷ focal length (mm)</code>. For typical backyard seeing (2–3″), a scale of roughly
+      <strong>1–2″/px</strong> is a good match for deep-sky imaging.
+    </p>
+    <table>
+      <thead><tr><th>Target</th><th>Approx. size</th></tr></thead>
+      <tbody>
+        <tr><td>Full Moon</td><td>31′</td></tr>
+        <tr><td>Andromeda Galaxy (M31)</td><td>3° × 1°</td></tr>
+        <tr><td>Orion Nebula (M42)</td><td>65′ × 60′</td></tr>
+        <tr><td>Pleiades (M45)</td><td>110′</td></tr>
+        <tr><td>Whirlpool Galaxy (M51)</td><td>11′ × 7′</td></tr>
+        <tr><td>Ring Nebula (M57)</td><td>1.4′ × 1′</td></tr>
+      </tbody>
+    </table>
+  </Fragment>
+</ToolLayout>
