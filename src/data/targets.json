@@ -1,0 +1,409 @@
+{
+  "_note": "Coordinates are J2000 (RA in hours/min/sec, Dec in degrees/arcmin/arcsec). 'Best evening month' is calculated automatically from RA. Magnitude: lower = brighter. Size in arcminutes (the full Moon is ~31').",
+  "targets": [
+    {
+      "id": "m31",
+      "name": "Andromeda Galaxy",
+      "catalog": "M31",
+      "type": "Galaxy",
+      "constellation": "Andromeda",
+      "ra": "00 42 44",
+      "dec": "+41 16 09",
+      "mag": 3.4,
+      "size": "190′ × 60′",
+      "equipment": "Naked eye",
+      "image": "/images/space/andromeda-galex.jpg",
+      "hop": [
+        "Find the Great Square of Pegasus and its top-left corner star, Alpheratz.",
+        "Follow the chain of Andromeda's stars two steps east (left) to orange Mirach.",
+        "Turn north (up) and pass the fainter star Mu Andromedae.",
+        "Continue the same distance again: the elongated glow is M31."
+      ],
+      "tip": "Use averted vision: look slightly to one side and the faint outer glow appears."
+    },
+    {
+      "id": "m33",
+      "name": "Triangulum Galaxy",
+      "catalog": "M33",
+      "type": "Galaxy",
+      "constellation": "Triangulum",
+      "ra": "01 33 51",
+      "dec": "+30 39 37",
+      "mag": 5.7,
+      "size": "70′ × 40′",
+      "equipment": "Binoculars",
+      "hop": [
+        "Start at Mirach, the same star used to find M31.",
+        "M31 lies to one side of Mirach. Hop the same distance in the opposite direction (south-east).",
+        "Sweep slowly with binoculars for a large, very faint, round glow."
+      ],
+      "tip": "Low surface brightness: it needs a dark, moonless sky. A great test of your site's darkness."
+    },
+    {
+      "id": "double-cluster",
+      "name": "Double Cluster",
+      "catalog": "NGC 869 / 884",
+      "type": "Open cluster",
+      "constellation": "Perseus",
+      "ra": "02 20 00",
+      "dec": "+57 08 00",
+      "mag": 3.7,
+      "size": "2 × 30′",
+      "equipment": "Binoculars",
+      "hop": [
+        "Find the 'W' of Cassiopeia.",
+        "Look for the bright star Mirfak in Perseus, further east.",
+        "Roughly halfway between them, a misty patch resolves into two rich star clusters side by side."
+      ],
+      "tip": "Stunning at low power. Look for a few orange giant stars scattered among the blue-white ones."
+    },
+    {
+      "id": "m45",
+      "name": "Pleiades (Seven Sisters)",
+      "catalog": "M45",
+      "type": "Open cluster",
+      "constellation": "Taurus",
+      "ra": "03 47 24",
+      "dec": "+24 07 00",
+      "mag": 1.6,
+      "size": "110′",
+      "equipment": "Naked eye",
+      "hop": [
+        "Find Orion's Belt (three stars in a row).",
+        "Follow the belt up and to the right (north-west) to orange Aldebaran.",
+        "Keep going about the same distance again to a tiny, dipper-shaped clump of blue stars."
+      ],
+      "tip": "Binoculars are perfect. Long exposures reveal blue reflection nebulosity around the stars."
+    },
+    {
+      "id": "m42",
+      "name": "Orion Nebula",
+      "catalog": "M42",
+      "type": "Nebula",
+      "constellation": "Orion",
+      "ra": "05 35 17",
+      "dec": "−05 23 28",
+      "mag": 4.0,
+      "size": "85′ × 60′",
+      "equipment": "Naked eye",
+      "image": "/images/space/orion-nebula.jpg",
+      "hop": [
+        "Find Orion's Belt.",
+        "Look below the belt for a short line of fainter stars: Orion's 'sword'.",
+        "The middle 'star' of the sword looks fuzzy. That's the nebula."
+      ],
+      "tip": "In a telescope, look for the four Trapezium stars at the heart of the glow."
+    },
+    {
+      "id": "lmc",
+      "name": "Large Magellanic Cloud",
+      "catalog": "LMC",
+      "type": "Galaxy",
+      "constellation": "Dorado / Mensa",
+      "ra": "05 23 35",
+      "dec": "−69 45 22",
+      "mag": 0.9,
+      "size": "~10° × 9°",
+      "equipment": "Naked eye",
+      "hop": [
+        "Southern Hemisphere only: face south on a dark night.",
+        "Look for what seems like a detached piece of the Milky Way, well away from the main band.",
+        "It sits between the bright star Canopus and the south celestial pole."
+      ],
+      "tip": "Scan it with binoculars and find the Tarantula Nebula, a glowing knot near one end."
+    },
+    {
+      "id": "m44",
+      "name": "Beehive Cluster",
+      "catalog": "M44",
+      "type": "Open cluster",
+      "constellation": "Cancer",
+      "ra": "08 40 24",
+      "dec": "+19 40 00",
+      "mag": 3.7,
+      "size": "95′",
+      "equipment": "Binoculars",
+      "hop": [
+        "Find the bright stars Pollux (in Gemini) and Regulus (in Leo).",
+        "Roughly halfway between them is the dim constellation Cancer.",
+        "A faint misty patch there bursts into dozens of stars in binoculars."
+      ],
+      "tip": "Too big for most telescopes. Binoculars give the best view."
+    },
+    {
+      "id": "m81",
+      "name": "Bode's Galaxy",
+      "catalog": "M81",
+      "type": "Galaxy",
+      "constellation": "Ursa Major",
+      "ra": "09 55 33",
+      "dec": "+69 03 55",
+      "mag": 6.9,
+      "size": "27′ × 14′",
+      "equipment": "Small telescope",
+      "hop": [
+        "Find the bowl of the Plough (Big Dipper).",
+        "Draw a line diagonally across the bowl from Phecda (bottom-left) to Dubhe (top-right).",
+        "Extend it about the same distance again: M81 and its neighbour M82 share a low-power field."
+      ],
+      "tip": "M82, the 'Cigar Galaxy', sits just half a degree away. Catch both together!"
+    },
+    {
+      "id": "carina",
+      "name": "Carina Nebula",
+      "catalog": "NGC 3372",
+      "type": "Nebula",
+      "constellation": "Carina",
+      "ra": "10 45 08",
+      "dec": "−59 52 04",
+      "mag": 1.0,
+      "size": "120′",
+      "equipment": "Naked eye",
+      "image": "/images/space/cosmic-cliffs.jpg",
+      "hop": [
+        "Southern Hemisphere: find the Southern Cross.",
+        "Look west along the Milky Way towards the larger, fainter 'False Cross'.",
+        "Between them is the brightest knot of glowing Milky Way: the Carina Nebula."
+      ],
+      "tip": "Four times larger than the Orion Nebula. Spectacular in binoculars."
+    },
+    {
+      "id": "m104",
+      "name": "Sombrero Galaxy",
+      "catalog": "M104",
+      "type": "Galaxy",
+      "constellation": "Virgo",
+      "ra": "12 39 59",
+      "dec": "−11 37 23",
+      "mag": 8.0,
+      "size": "9′ × 4′",
+      "equipment": "Telescope 6\"+",
+      "image": "/images/space/sombrero-galaxy.jpg",
+      "hop": [
+        "Find Spica, the brightest star in Virgo (follow the arc of the Plough's handle to Arcturus, then 'speed on' to Spica).",
+        "From Spica, move about 11° due west (roughly one fist at arm's length).",
+        "Sweep at low power for a small, bright oval with a dark line through it."
+      ],
+      "tip": "The dust lane is visible in 8\" telescopes under steady skies."
+    },
+    {
+      "id": "mizar",
+      "name": "Mizar & Alcor",
+      "catalog": "ζ UMa",
+      "type": "Double star",
+      "constellation": "Ursa Major",
+      "ra": "13 23 55",
+      "dec": "+54 55 31",
+      "mag": 2.2,
+      "size": "12′ apart",
+      "equipment": "Naked eye",
+      "hop": [
+        "Find the Plough (Big Dipper).",
+        "Mizar is the middle star of the handle.",
+        "Look closely: a fainter star, Alcor, sits right next to it."
+      ],
+      "tip": "A telescope splits Mizar itself into two more stars: a classic first double."
+    },
+    {
+      "id": "m51",
+      "name": "Whirlpool Galaxy",
+      "catalog": "M51",
+      "type": "Galaxy",
+      "constellation": "Canes Venatici",
+      "ra": "13 29 53",
+      "dec": "+47 11 43",
+      "mag": 8.4,
+      "size": "11′ × 7′",
+      "equipment": "Telescope 6\"+",
+      "image": "/images/space/whirlpool-galaxy.jpg",
+      "hop": [
+        "Find Alkaid, the star at the end of the Plough's handle.",
+        "Move about 3.5° south-west (a little more than two finger-widths).",
+        "Look for two fuzzy cores close together: the galaxy and its companion."
+      ],
+      "tip": "Spiral arms start to show in 8\"+ telescopes from dark sites."
+    },
+    {
+      "id": "omega-cen",
+      "name": "Omega Centauri",
+      "catalog": "NGC 5139",
+      "type": "Globular cluster",
+      "constellation": "Centaurus",
+      "ra": "13 26 47",
+      "dec": "−47 28 46",
+      "mag": 3.9,
+      "size": "36′",
+      "equipment": "Naked eye",
+      "hop": [
+        "Find the 'Pointers', Alpha and Beta Centauri, next to the Southern Cross.",
+        "Move about 17° north-west from Alpha Centauri.",
+        "Look for a 'star' that looks fuzzy. It's actually millions of stars."
+      ],
+      "tip": "The biggest and brightest globular cluster in the sky. Breathtaking in any telescope."
+    },
+    {
+      "id": "m13",
+      "name": "Great Hercules Cluster",
+      "catalog": "M13",
+      "type": "Globular cluster",
+      "constellation": "Hercules",
+      "ra": "16 41 41",
+      "dec": "+36 27 41",
+      "mag": 5.8,
+      "size": "20′",
+      "equipment": "Binoculars",
+      "hop": [
+        "Find the 'Keystone' of Hercules, a lopsided square of four stars between Vega and Arcturus.",
+        "Look along the western side of the Keystone, between Eta and Zeta Herculis.",
+        "M13 sits about a third of the way from Eta towards Zeta."
+      ],
+      "tip": "A fuzzy ball in binoculars. A 6\"+ telescope resolves its edges into stars."
+    },
+    {
+      "id": "galactic-centre",
+      "name": "Milky Way Core",
+      "catalog": "Sgr A*",
+      "type": "Milky Way",
+      "constellation": "Sagittarius",
+      "ra": "17 45 40",
+      "dec": "−29 00 28",
+      "mag": null,
+      "size": "~30° region",
+      "equipment": "Naked eye",
+      "image": "/images/space/milky-way-panorama.jpg",
+      "hop": [
+        "Find the 'Teapot' asterism of Sagittarius, low in the south (Northern Hemisphere) or high overhead (Southern).",
+        "The 'steam' rising from the Teapot's spout is the brightest, thickest part of the Milky Way.",
+        "The galaxy's centre lies just above the spout."
+      ],
+      "tip": "This is the classic Milky Way photography target. Plan for moonless nights."
+    },
+    {
+      "id": "m20",
+      "name": "Trifid Nebula",
+      "catalog": "M20",
+      "type": "Nebula",
+      "constellation": "Sagittarius",
+      "ra": "18 02 23",
+      "dec": "−23 01 48",
+      "mag": 6.3,
+      "size": "28′",
+      "equipment": "Small telescope",
+      "hop": [
+        "Find the Lagoon Nebula (M8) above the Teapot's spout.",
+        "Move about 1.5° north.",
+        "Look for a small round glow split by dark lanes."
+      ],
+      "tip": "Photographs show a striking red-and-blue colour contrast."
+    },
+    {
+      "id": "m8",
+      "name": "Lagoon Nebula",
+      "catalog": "M8",
+      "type": "Nebula",
+      "constellation": "Sagittarius",
+      "ra": "18 03 37",
+      "dec": "−24 23 12",
+      "mag": 6.0,
+      "size": "90′ × 40′",
+      "equipment": "Binoculars",
+      "hop": [
+        "Find the Teapot of Sagittarius.",
+        "Look about 6° above (north-west of) the spout.",
+        "A glowing patch with a small star cluster on one side. That's the Lagoon."
+      ],
+      "tip": "Visible to the naked eye from dark southern sites."
+    },
+    {
+      "id": "m16",
+      "name": "Eagle Nebula",
+      "catalog": "M16",
+      "type": "Nebula",
+      "constellation": "Serpens",
+      "ra": "18 18 48",
+      "dec": "−13 49 00",
+      "mag": 6.0,
+      "size": "35′ × 28′",
+      "equipment": "Small telescope",
+      "image": "/images/space/pillars-of-creation.jpg",
+      "hop": [
+        "From the Lagoon Nebula (M8), follow the Milky Way north.",
+        "Pass the Swan Nebula (M17), a bright checkmark-shaped glow.",
+        "M16 is about 2.5° further north: a star cluster wrapped in faint nebulosity."
+      ],
+      "tip": "Home of the Pillars of Creation. An H-alpha filter reveals them in amateur photos."
+    },
+    {
+      "id": "m57",
+      "name": "Ring Nebula",
+      "catalog": "M57",
+      "type": "Planetary nebula",
+      "constellation": "Lyra",
+      "ra": "18 53 35",
+      "dec": "+33 01 45",
+      "mag": 8.8,
+      "size": "1.4′ × 1′",
+      "equipment": "Small telescope",
+      "hop": [
+        "Find brilliant Vega and the small parallelogram of Lyra below it.",
+        "Look between the two stars at the far end of the parallelogram, Sheliak and Sulafat.",
+        "M57 sits slightly closer to Sheliak: a tiny grey smoke ring at 100×."
+      ],
+      "tip": "Small but bright. Use higher magnification to see the dark centre."
+    },
+    {
+      "id": "albireo",
+      "name": "Albireo",
+      "catalog": "β Cyg",
+      "type": "Double star",
+      "constellation": "Cygnus",
+      "ra": "19 30 43",
+      "dec": "+27 57 35",
+      "mag": 3.1,
+      "size": "34″ apart",
+      "equipment": "Small telescope",
+      "hop": [
+        "Find the Northern Cross (Cygnus), with Deneb at its top.",
+        "Follow the long bar of the cross to the opposite end.",
+        "The star at the foot of the cross (the swan's beak) is Albireo."
+      ],
+      "tip": "Splits at low power into a gold star and a blue star: one of the prettiest sights in the sky."
+    },
+    {
+      "id": "m27",
+      "name": "Dumbbell Nebula",
+      "catalog": "M27",
+      "type": "Planetary nebula",
+      "constellation": "Vulpecula",
+      "ra": "19 59 36",
+      "dec": "+22 43 16",
+      "mag": 7.5,
+      "size": "8′ × 6′",
+      "equipment": "Binoculars",
+      "hop": [
+        "Find the little arrow-shaped constellation Sagitta, between Albireo and Altair.",
+        "Go to Gamma Sagittae, the star at the arrow's tip.",
+        "Hop about 3° north to a small, apple-core-shaped glow."
+      ],
+      "tip": "The brightest planetary nebula, and a superb first narrowband target."
+    },
+    {
+      "id": "ngc7000",
+      "name": "North America Nebula",
+      "catalog": "NGC 7000",
+      "type": "Nebula",
+      "constellation": "Cygnus",
+      "ra": "20 59 17",
+      "dec": "+44 31 44",
+      "mag": 4.0,
+      "size": "120′ × 100′",
+      "equipment": "Binoculars",
+      "hop": [
+        "Find Deneb, the bright star at the top of the Northern Cross.",
+        "Look about 3° east of Deneb.",
+        "Under very dark skies, a faint glow with a 'Gulf of Mexico' dark notch appears."
+      ],
+      "tip": "Easier to photograph than to see. Even a camera lens on a tracker captures its shape."
+    }
+  ]
+}
