@@ -1,0 +1,48 @@
+---
+import Icon from '@components/Icon.astro';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import site from '@data/site.json';
+import gear from '@data/gear.json';
+---
+
+<BaseLayout title="About" description={`About ${site.author.name} and the gear behind ${site.name}.`}>
+  <section class="page-hero">
+    <div class="container">
+      <span class="eyebrow">About</span>
+      <h1>Hi, I'm <em>{site.author.name}</em></h1>
+      <p>{site.author.bio}</p>
+      <p class="muted with-icon"><Icon name="pin" size={16} /> {site.author.location}</p>
+      <p><a href="/team/">Meet the whole team →</a> · <a href="/workshops/">Join a workshop →</a></p>
+    </div>
+  </section>
+
+  <div class="container">
+    <h2>My gear</h2>
+    <p class="muted">Edit this list in <code>src/data/gear.json</code>. It also powers the presets in the Field of View tool.</p>
+
+    <div class="gear-grid">
+      <section class="card"><div class="card-body">
+        <h3 class="with-icon"><Icon name="telescope" size={20} /> Telescopes</h3>
+        <ul>{gear.telescopes.map((t) => <li><strong>{t.name}</strong><span class="muted"> · {t.apertureMm} mm, f/{(t.focalLengthMm / t.apertureMm).toFixed(1)}</span></li>)}</ul>
+      </div></section>
+      <section class="card"><div class="card-body">
+        <h3 class="with-icon"><Icon name="camera" size={20} /> Cameras</h3>
+        <ul>{gear.cameras.map((c) => <li><strong>{c.name}</strong><span class="muted"> · {c.sensor}, {c.pixelSizeUm} µm</span></li>)}</ul>
+      </div></section>
+      <section class="card"><div class="card-body">
+        <h3 class="with-icon"><Icon name="mount" size={20} /> Mounts</h3>
+        <ul>{gear.mounts.map((m) => <li><strong>{m.name}</strong><span class="muted"> · {m.payloadKg} kg payload</span></li>)}</ul>
+      </div></section>
+      <section class="card"><div class="card-body">
+        <h3 class="with-icon"><Icon name="processing" size={20} /> Software</h3>
+        <ul>{gear.software.map((s) => <li><a href={s.url} target="_blank" rel="noopener">{s.name}</a><span class="muted"> · {s.use}</span></li>)}</ul>
+      </div></section>
+    </div>
+  </div>
+</BaseLayout>
+
+<style>
+  .gear-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.25rem; margin-top: 1.5rem; }
+  .gear-grid h3 { margin: 0 0 0.75rem; }
+  .gear-grid ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.5rem; font-size: 0.95rem; }
+</style>
