@@ -1,0 +1,90 @@
+---
+/** Interactive Bortle dark-sky scale explorer, driven by src/data/bortle-scale.json. */
+import bortle from '@data/bortle-scale.json';
+---
+
+<div class="tool-panel bortle" id="bortle">
+  <div class="sky" id="bortle-sky" aria-hidden="true">
+    {
+      Array.from({ length: 140 }, (_, i) => {
+        // deterministic pseudo-random star positions so the build is stable
+        const x = (i * 73.13) % 100;
+        const y = (i * 37.71) % 100;
+        const mag = (i * 17) % 9; // 0 (bright) to 8 (faint)
+        return <span class="star" style={`left:${x}%;top:${y}%;`} data-mag={mag} />;
+      })
+    }
+    <div class="milky-way"></div>
+  </div>
+
+  <div class="field">
+    <label for="bortle-range">Bortle class: <strong id="bortle-class">4</strong></label>
+    <input id="bortle-range" type="range" min="1" max="9" step="1" value="4" />
+  </div>
+
+  <h3 id="bortle-name">–</h3>
+  <p class="muted">Naked-eye limiting magnitude: <strong id="bortle-nelm">–</strong></p>
+  <p id="bortle-desc"></p>
+</div>
+
+<script define:vars={{ levels: bortle.levels }}>
+  const range = document.getElementById('bortle-range');
+  const sky = document.getElementById('bortle-sky');
+  const stars = sky.querySelectorAll('.star');
+  const mw = sky.querySelector('.milky-way');
+
+  function update() {
+    const n = Number(range.value);
+    const lvl = levels[n - 1];
+    document.getElementById('bortle-class').textContent = String(n);
+    document.getElementById('bortle-name').textContent = lvl.name;
+    document.getElementById('bortle-nelm').textContent = lvl.nelm;
+    document.getElementById('bortle-desc').textContent = lvl.description;
+
+    // Sky glow brightens as class rises; faint stars disappear
+    const glow = (n - 1) / 8;
+    sky.style.setProperty('--glow', String(glow));
+    const visibleUpTo = 9 - n; // class 1 shows all magnitudes, class 9 only the brightest
+    stars.forEach((s) => {
+      s.style.opacity = Number(s.dataset.mag) <= visibleUpTo ? '1' : '0';
+    });
+    mw.style.opacity = String(Math.max(0, 0.7 - glow * 1.3));
+  }
+
+  range.addEventListener('input', update);
+  update();
+</script>
+
+<style>
+  .sky {
+    --glow: 0.4;
+    position: relative;
+    height: 240px;
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    margin-bottom: 1.5rem;
+    background:
+      linear-gradient(to top, rgba(255, 170, 90, calc(var(--glow) * 0.75)), transparent 70%),
+      linear-gradient(#01020a, color-mix(in srgb, #3a4a6a calc(var(--glow) * 100%), #01020a));
+    transition: background 0.4s;
+  }
+  .star {
+    position: absolute;
+    width: 2px;
+    height: 2px;
+    background: #fff;
+    border-radius: 50%;
+    transition: opacity 0.4s;
+  }
+  .star[data-mag='0'], .star[data-mag='1'] { width: 3px; height: 3px; box-shadow: 0 0 4px #fff; }
+  .milky-way {
+    position: absolute;
+    inset: -20% 30% -20% 40%;
+    transform: rotate(25deg);
+    background: radial-gradient(ellipse, rgba(220, 210, 255, 0.45), transparent 65%);
+    filter: blur(10px);
+    transition: opacity 0.4s;
+  }
+  input[type='range'] { accent-color: var(--accent); width: 100%; }
+  h3 { margin: 0 0 0.25rem; }
+</style>

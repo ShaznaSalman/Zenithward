@@ -1,0 +1,21 @@
+---
+import ToolLayout from '@layouts/ToolLayout.astro';
+import BortleScale from '@components/tools/BortleScale.astro';
+---
+
+<ToolLayout slug="bortle">
+  <BortleScale />
+  <Fragment slot="explainer">
+    <h2>What is the Bortle scale?</h2>
+    <p>
+      Created by John E. Bortle in 2001, the scale rates the darkness of a night sky from <strong>1</strong> (pristine)
+      to <strong>9</strong> (inner city). It's a quick way to describe your observing site and set expectations.
+    </p>
+    <h2>Finding darker skies</h2>
+    <ul>
+      <li>Check a light-pollution map such as <a href="https://www.lightpollutionmap.info/" rel="noopener" target="_blank">lightpollutionmap.info</a>.</li>
+      <li>Even moving from Bortle 7 to Bortle 5 makes a dramatic difference to what you can see and photograph.</li>
+      <li>Look for <a href="https://darksky.org/what-we-do/international-dark-sky-places/" rel="noopener" target="_blank">International Dark Sky Places</a> near you.</li>
+    </ul>
+  </Fragment>
+</ToolLayout>
