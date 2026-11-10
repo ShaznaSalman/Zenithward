@@ -1,0 +1,537 @@
+---
+import Icon from '@components/Icon.astro';
+import TargetPlate from '@components/TargetPlate.astro';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import SkyDome from '@components/fx/SkyDome.astro';
+import data from '@data/targets.json';
+import { parseRA, parseDec, formatRA, formatDec, bestEveningMonth } from '@lib/sky';
+
+const targets = data.targets
+  .map((t) => ({ ...t, raH: parseRA(t.ra), decD: parseDec(t.dec), best: bestEveningMonth(parseRA(t.ra)) }))
+  .sort((a, b) => a.raH - b.raH);
+const types = [...new Set(targets.map((t) => t.type))];
+const equipment = ['Naked eye', 'Binoculars', 'Small telescope', 'Telescope 6"+'];
+---
+
+<BaseLayout title="Sky Atlas" description="A chart of the sky computed for your exact location and time: stars, constellations, the Moon, planets and twenty-two deep-sky targets with coordinates and star-hops.">
+  <section class="page-hero">
+    <div class="container wide">
+      <span class="eyebrow">Sky Atlas</span>
+      <h1 data-scramble>The sky above <em>your position</em></h1>
+      <p class="lede">
+        Computed for your coordinates and the current time: every star down to the naked-eye limit, the constellation figures, the Sun, Moon and
+        planets, and twenty-two deep-sky targets. Positions include precession and atmospheric refraction, and the chart darkens with twilight
+        exactly as the real sky does.
+      </p>
+      <div class="hero-actions">
+        <a class="btn" href="/sky/"><Icon name="compass" size={17} /> Open Sky View</a>
+        <span class="muted">Point your phone at the sky to identify what you see, or look around full screen.</span>
+      </div>
+      <a class="passport-link" href="/passport/"><span data-passport-count>0</span> / {targets.length} logged in your sky passport →</a>
+    </div>
+  </section>
+
+  <div class="container wide">
+    <!-- Controls + dome -->
+    <section class="observatory">
+      <div class="controls tool-panel" data-reveal="left">
+        <h2 class="panel-title with-icon"><Icon name="pin" size={17} /> Observing position</h2>
+        <p class="loc-status" id="loc-status" aria-live="polite">Determining position…</p>
+        <button class="btn geo" id="geo" type="button"><Icon name="target" size={16} /> <span>Use this device's location</span></button>
+        <p class="muted small">Your position is used only in this browser to compute the chart. It is never sent anywhere.</p>
+
+        <details class="manual" id="manual">
+          <summary>Enter coordinates manually</summary>
+        <div class="field">
+          <label for="preset">City</label>
+          <select id="preset">
+            <option value="">Choose a city…</option>
+            <option value="51.51,-0.13">London, UK</option>
+            <option value="40.71,-74.01">New York, USA</option>
+            <option value="34.05,-118.24">Los Angeles, USA</option>
+            <option value="6.93,79.86">Colombo, Sri Lanka</option>
+            <option value="19.08,72.88">Mumbai, India</option>
+            <option value="25.20,55.27">Dubai, UAE</option>
+            <option value="1.35,103.82">Singapore</option>
+            <option value="35.68,139.69">Tokyo, Japan</option>
+            <option value="-33.87,151.21">Sydney, Australia</option>
+            <option value="-33.92,18.42">Cape Town, South Africa</option>
+            <option value="-23.55,-46.63">São Paulo, Brazil</option>
+            <option value="-24.63,-70.40">Atacama Desert, Chile</option>
+          </select>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="lat">Latitude (°, N +)</label>
+            <input id="lat" type="number" step="0.0001" min="-90" max="90" value="51.51" />
+          </div>
+          <div class="field">
+            <label for="lon">Longitude (°, E +)</label>
+            <input id="lon" type="number" step="0.0001" min="-180" max="180" value="-0.13" />
+          </div>
+        </div>
+        </details>
+
+        <h2 class="panel-title time-title with-icon"><Icon name="clock" size={17} /> Time</h2>
+        <div class="time-readout">
+          <span class="clock" id="clock">--:--</span>
+          <span class="muted" id="clock-date"></span>
+        </div>
+        <input id="time" type="range" min="0" max="720" step="5" value="0" aria-label="Hours from now" />
+        <div class="time-scale muted"><span>Now</span><span>+6h</span><span>+12h</span></div>
+        <div class="time-actions">
+          <button class="btn" id="play" type="button">▶ Run the night</button>
+          <button class="btn btn-ghost" id="now" type="button">Now</button>
+        </div>
+        <p class="lst muted">Local sidereal time: <strong id="lst">--</strong></p>
+        <p class="small muted">Times are in your device's time zone. Positions are computed for the observing position above.</p>
+      </div>
+
+      <div class="dome-panel" data-reveal="zoom">
+        <SkyDome />
+        <dl class="conditions" id="conditions">
+          <div><dt>Sky</dt><dd id="c-sky">—</dd></div>
+          <div><dt>Naked-eye limit</dt><dd id="c-lm">—</dd></div>
+          <div><dt>Moon</dt><dd id="c-moon">—</dd></div>
+          <div><dt>Planets up</dt><dd id="c-planets">—</dd></div>
+          <div><dt>Atlas targets up</dt><dd><span id="up-count">0</span> of {targets.length}</dd></div>
+          <div><dt>Stars on the chart</dt><dd id="c-stars">—</dd></div>
+        </dl>
+        <p class="data-credit muted">Star positions and magnitudes: HYG database via <a href="https://github.com/ofrohn/d3-celestial" rel="noopener">d3-celestial</a> (BSD). Sun, Moon and planets: <a href="https://github.com/cosinekitty/astronomy" rel="noopener">Astronomy Engine</a>.</p>
+      </div>
+    </section>
+
+    <!-- Filters -->
+    <div class="filters" role="group" aria-label="Filter targets">
+      <button class="tag filter is-active" data-filter="all">All</button>
+      <button class="tag filter" data-filter="up"><span class="live-dot" aria-hidden="true"></span> Up now</button>
+      {types.map((t) => <button class="tag filter" data-filter={`type:${t}`}>{t}</button>)}
+      {equipment.map((e) => <button class="tag filter" data-filter={`eq:${e}`}>{e}</button>)}
+    </div>
+
+    <!-- Target cards -->
+    <div class="targets">
+      {
+        targets.map((t, i) => (
+          <article class="target card" id={`t-${t.id}`} data-id={t.id} data-type={t.type} data-eq={t.equipment} data-reveal style={`--d:${i % 3}`}>
+            <div class="target-media" style={t.image ? `background-image:url('${t.image}')` : undefined}>
+              {!t.image && <TargetPlate id={t.id} catalog={t.catalog} type={t.type} />}
+              <span class="vis-badge" data-vis>…</span>
+            </div>
+            <div class="card-body">
+              <span class="eyebrow">
+                {t.catalog} · {t.type}
+              </span>
+              <h3>{t.name}</h3>
+              <dl class="coords">
+                <dt>RA</dt>
+                <dd>{formatRA(t.ra)}</dd>
+                <dt>Dec</dt>
+                <dd>{formatDec(t.dec)}</dd>
+                <dt>Const.</dt>
+                <dd>{t.constellation}</dd>
+                <dt>Mag</dt>
+                <dd>{t.mag ?? '—'}</dd>
+                <dt>Size</dt>
+                <dd>{t.size}</dd>
+                <dt>Best</dt>
+                <dd>{t.best} evenings</dd>
+              </dl>
+              <p class="equip with-icon"><Icon name={t.equipment.toLowerCase().includes('binocular') ? 'binoculars' : t.equipment.toLowerCase().includes('naked') ? 'eye' : 'telescope'} size={15} /> {t.equipment}</p>
+              <p class="live muted" data-live>Calculating position…</p>
+              <button class="log-btn" type="button" data-log={t.id} aria-pressed="false">
+                <Icon name="check" size={15} /> <span>Seen it? Log it</span>
+              </button>
+              <details class="hop">
+                <summary>How to find it</summary>
+                <ol>
+                  {t.hop.map((step) => (
+                    <li>{step}</li>
+                  ))}
+                </ol>
+                <p class="tip with-icon"><Icon name="bulb" size={15} /> <span>{t.tip}</span></p>
+              </details>
+            </div>
+          </article>
+        ))
+      }
+    </div>
+
+    <section class="prose explainer" data-reveal>
+      <h2>Reading the coordinates</h2>
+      <p>
+        <strong>Right Ascension (RA)</strong> and <strong>Declination (Dec)</strong> are like longitude and latitude
+        projected onto the sky. They're fixed to the stars, so they never change with your location or the time. Type
+        them into a GoTo mount or planetarium app and you'll land on the target.
+      </p>
+      <p>
+        <strong>Altitude</strong> (degrees above the horizon) and <strong>azimuth</strong> (compass direction) tell you
+        where to look <em>right now, from where you are</em>. These change constantly as the Earth turns. This page
+        calculates them live for you.
+      </p>
+      <p>
+        Learn more in the lesson <a href="/learn/beginner/03-sky-coordinates/">Sky Coordinates 101</a>.
+      </p>
+    </section>
+  </div>
+</BaseLayout>
+
+<script>
+  import data from '../data/targets.json';
+  import { parseRA, parseDec, maxAltitude, compass, localSiderealTime } from '../lib/sky';
+  import { horizonFrame, drawSky } from '../lib/skychart';
+  import { getLocation, saveLocation, locate, locationPermission, coordText, accuracyText } from '../lib/location';
+
+  const targets = data.targets.map((t) => ({ id: t.id, ra: parseRA(t.ra), dec: parseDec(t.dec) }));
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const lat = $<HTMLInputElement>('lat');
+  const lon = $<HTMLInputElement>('lon');
+  const preset = $<HTMLSelectElement>('preset');
+  const slider = $<HTMLInputElement>('time');
+  const play = $<HTMLButtonElement>('play');
+  const geo = $<HTMLButtonElement>('geo');
+  const status = $('loc-status');
+  const canvas = $<HTMLCanvasElement>('dome-sky');
+  const cards = new Map([...document.querySelectorAll<HTMLElement>('.target')].map((el) => [el.dataset.id!, el]));
+  const points = new Map([...document.querySelectorAll<SVGGElement>('[data-dome-target]')].map((el) => [el.dataset.domeTarget!, el]));
+  let filter = 'all';
+
+  const time = (ms?: number) => (ms ? new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '');
+
+  /** Fill the inputs and the status line from the stored location. */
+  function showLocation() {
+    const loc = getLocation();
+    lat.value = String(loc.lat);
+    lon.value = String(loc.lon);
+    const coords = `<strong>${coordText(loc.lat, loc.lon, loc.source === 'device' ? 5 : 2)}</strong>`;
+    status.innerHTML =
+      loc.source === 'device'
+        ? `${coords}<br><span class="muted">Measured by this device${loc.accuracy != null ? `, accuracy ${accuracyText(loc.accuracy)}` : ''}${loc.at ? `, at ${time(loc.at)}` : ''}.</span>`
+        : loc.source === 'manual'
+          ? `${coords}<br><span class="muted">Entered manually.</span>`
+          : `${coords}<br><span class="warn">Approximate: ${loc.name}, inferred from your time zone. Use this device's location for an exact chart.</span>`;
+    geo.classList.toggle('btn-ghost', loc.source === 'device');
+    geo.querySelector('span')!.textContent = loc.source === 'device' ? 'Update position' : "Use this device's location";
+  }
+
+  async function useDevice() {
+    geo.disabled = true;
+    geo.querySelector('span')!.textContent = 'Locating…';
+    status.innerHTML = 'Requesting a position from this device…';
+    let error = '';
+    try {
+      await locate();
+    } catch (e) {
+      error = (e as Error).message;
+    }
+    geo.disabled = false;
+    showLocation();
+    if (error) status.insertAdjacentHTML('beforeend', `<br><span class="warn">${error} The chart uses the position shown above.</span>`);
+    update();
+  }
+
+  function currentDate() {
+    return new Date(Date.now() + Number(slider.value) * 60_000);
+  }
+
+  const fmtAlt = (a: number) => `${a >= 0 ? '' : '−'}${Math.abs(a).toFixed(1)}°`;
+
+  function update() {
+    const φ = Number(lat.value);
+    const λ = Number(lon.value);
+    if (!Number.isFinite(φ) || !Number.isFinite(λ) || Math.abs(φ) > 90 || Math.abs(λ) > 180) return;
+    const date = currentDate();
+    $('clock').textContent = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    $('clock-date').textContent = date.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' });
+    const lst = localSiderealTime(date, λ);
+    $('lst').textContent = `${Math.floor(lst)}h ${String(Math.floor((lst % 1) * 60)).padStart(2, '0')}m`;
+
+    // The sky itself
+    const sky = drawSky(canvas, date, φ, λ);
+    $('c-sky').textContent = `${sky.phase} · Sun ${fmtAlt(sky.sunAlt)}`;
+    $('c-lm').textContent = sky.phase === 'Daylight' ? 'Daylight: stars not visible' : `Magnitude ${sky.limitingMag.toFixed(1)} at a dark site`;
+    const moon = sky.bodies[1];
+    $('c-moon').textContent = `${Math.round(sky.moonLit * 100)}% lit · ${moon.alt > 0 ? `${moon.alt.toFixed(0)}° ${compass(moon.az)}` : 'below the horizon'}`;
+    const planets = sky.bodies.slice(2).filter((b) => b.alt > 0);
+    $('c-planets').textContent = planets.length ? planets.map((b) => `${b.name} ${b.alt.toFixed(0)}° ${compass(b.az)}`).join(' · ') : 'None';
+    $('c-stars').textContent = sky.starsShown.toLocaleString();
+
+    const frame = horizonFrame(date, φ, λ);
+    let up = 0;
+    for (const t of targets) {
+      const { alt, az } = frame.fromRaDec(t.ra * 15, t.dec);
+      const peak = maxAltitude(t.dec, φ);
+      const card = cards.get(t.id)!;
+      const badge = card.querySelector<HTMLElement>('[data-vis]')!;
+      const live = card.querySelector<HTMLElement>('[data-live]')!;
+      const isUp = alt > 0;
+      card.dataset.up = String(isUp);
+      if (isUp) up++;
+
+      if (peak <= 0) {
+        badge.textContent = 'Never rises here';
+        badge.className = 'vis-badge never';
+        live.textContent = `Never rises at latitude ${φ.toFixed(1)}°. It is visible only from further ${t.dec < 0 ? 'south' : 'north'}.`;
+      } else if (isUp) {
+        badge.textContent = `Up · ${alt.toFixed(0)}° ${compass(az)}`;
+        badge.className = alt > 25 ? 'vis-badge up' : 'vis-badge low';
+        live.innerHTML = `Azimuth <strong>${az.toFixed(1)}° (${compass(az)})</strong>, altitude <strong>${alt.toFixed(1)}°</strong>${alt < 20 ? '. Low: needs a clear horizon in that direction' : ''}. Culminates at ${peak.toFixed(0)}°.`;
+      } else {
+        badge.textContent = 'Below horizon';
+        badge.className = 'vis-badge down';
+        live.textContent = `Below the horizon now (${alt.toFixed(0)}°). From this position it culminates at ${peak.toFixed(0)}°; see its best month.`;
+      }
+
+      // Dome: radius = zenith distance; North up, East left
+      const pt = points.get(t.id)!;
+      if (isUp) {
+        const r = ((90 - alt) / 90) * 100;
+        const x = -Math.sin((az * Math.PI) / 180) * r;
+        const y = -Math.cos((az * Math.PI) / 180) * r;
+        pt.style.display = '';
+        pt.style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px)`;
+      } else {
+        pt.style.display = 'none';
+      }
+    }
+    $('up-count').textContent = String(up);
+    applyFilter();
+  }
+
+  function applyFilter() {
+    cards.forEach((card) => {
+      let show = true;
+      if (filter === 'up') show = card.dataset.up === 'true';
+      else if (filter.startsWith('type:')) show = card.dataset.type === filter.slice(5);
+      else if (filter.startsWith('eq:')) show = card.dataset.eq === filter.slice(3);
+      card.hidden = !show;
+    });
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('.filter').forEach((btn) =>
+    btn.addEventListener('click', () => {
+      filter = btn.dataset.filter!;
+      document.querySelectorAll('.filter').forEach((b) => b.classList.toggle('is-active', b === btn));
+      applyFilter();
+    }),
+  );
+
+  preset.addEventListener('change', () => {
+    if (!preset.value) return;
+    const [a, b] = preset.value.split(',');
+    saveLocation(+a, +b);
+    showLocation();
+    update();
+  });
+  [lat, lon].forEach((el) =>
+    el.addEventListener('change', () => {
+      const a = Number(lat.value), b = Number(lon.value);
+      if (Number.isFinite(a) && Number.isFinite(b) && Math.abs(a) <= 90 && Math.abs(b) <= 180) saveLocation(a, b);
+      showLocation();
+      update();
+    }),
+  );
+  [lat, lon].forEach((el) => el.addEventListener('input', update));
+
+  geo.addEventListener('click', useDevice);
+
+  slider.addEventListener('input', update);
+  $('now').addEventListener('click', () => { slider.value = '0'; stop(); update(); });
+
+  // "Run the night": sweep the time slider forward and watch the sky rotate
+  let timer = 0;
+  const stop = () => { clearInterval(timer); timer = 0; play.textContent = '▶ Run the night'; };
+  play.addEventListener('click', () => {
+    if (timer) return stop();
+    play.textContent = '⏸ Pause';
+    if (Number(slider.value) >= Number(slider.max)) slider.value = '0';
+    timer = window.setInterval(() => {
+      slider.value = String(Number(slider.value) + 5);
+      update();
+      if (Number(slider.value) >= Number(slider.max)) stop();
+    }, 60);
+  });
+
+  // Click a dome point → jump to its card
+  points.forEach((pt, id) =>
+    pt.addEventListener('click', () => {
+      const card = cards.get(id)!;
+      points.forEach((p) => p.classList.toggle('is-active', p === pt));
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      card.classList.remove('flash');
+      void card.offsetWidth;
+      card.classList.add('flash');
+      card.querySelector('details')?.setAttribute('open', '');
+    }),
+  );
+
+  showLocation();
+  update();
+  setInterval(() => { if (!timer) update(); }, 30_000);
+  new ResizeObserver(() => update()).observe(canvas);
+  new MutationObserver(() => update()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+  // Take a fresh device fix on arrival unless the visitor chose coordinates by hand.
+  // If permission was already granted this is silent; otherwise the browser asks once.
+  (async () => {
+    const loc = getLocation();
+    let legacy = false; // saved by an older version of this page, before the source was recorded
+    try { legacy = loc.saved && !JSON.parse(localStorage.getItem('atlas-loc') ?? '{}').src; } catch {}
+    if (loc.source === 'manual' && !legacy) return;
+    const perm = await locationPermission();
+    if (perm === 'denied') return;
+    if (perm === 'granted' || loc.source === 'guess' || legacy) useDevice();
+  })();
+</script>
+
+<script>
+  import { load, toggle } from '../scripts/passport';
+  const btns = document.querySelectorAll<HTMLButtonElement>('[data-log]');
+  const count = document.querySelector<HTMLElement>('[data-passport-count]');
+  const paint = () => {
+    const p = load();
+    btns.forEach((b) => {
+      const on = Boolean(p[b.dataset.log!]);
+      b.setAttribute('aria-pressed', String(on));
+      b.querySelector('span')!.textContent = on
+        ? `Logged ${new Date(p[b.dataset.log!].date).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`
+        : 'Seen it? Log it';
+      b.closest('.target')?.classList.toggle('is-logged', on);
+    });
+    if (count) count.textContent = String(Object.keys(p).length);
+  };
+  btns.forEach((b) =>
+    b.addEventListener('click', () => {
+      const on = toggle(b.dataset.log!);
+      paint();
+      if (on) {
+        b.classList.remove('stamp');
+        void b.offsetWidth;
+        b.classList.add('stamp');
+      }
+    }),
+  );
+  paint();
+</script>
+
+<style>
+  .observatory { display: grid; grid-template-columns: minmax(300px, 400px) 1fr; gap: 2rem; align-items: center; margin-bottom: 3rem; }
+  .panel-title { font-size: 1rem; margin: 0 0 1rem; }
+  .time-title { margin-top: 1.75rem; }
+  .small { font-size: 0.78rem; margin: 0.6rem 0 0; }
+  .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; margin: 1.25rem 0 0.75rem; }
+  .hero-actions .muted { font-size: 0.85rem; max-width: 38ch; }
+  .observatory > * { min-width: 0; }
+  .dome-panel > :global(*) { max-width: 100%; }
+  .geo { width: 100%; justify-content: center; margin-top: 0.85rem; }
+  .geo:disabled { opacity: 0.7; cursor: progress; }
+  .loc-status { margin: 0; font-size: 0.9rem; line-height: 1.55; }
+  .loc-status strong { font-family: var(--font-mono); font-size: 0.95rem; font-weight: 500; color: var(--text); }
+  .loc-status :global(.muted) { font-size: 0.8rem; }
+  .loc-status :global(.warn) { font-size: 0.8rem; color: var(--warning, #fbbf24); }
+  .manual { margin-top: 1.1rem; border-top: 1px solid var(--border); padding-top: 0.9rem; }
+  .manual summary { cursor: pointer; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.75rem; }
+  .manual summary:hover { color: var(--accent); }
+  .conditions { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.9rem 1.5rem; width: 100%; max-width: 620px; margin: 1.25rem 0 0; padding: 1rem 1.25rem; border: 1px solid var(--border); border-radius: var(--radius, 12px); background: var(--bg-card); text-align: left; }
+  .conditions dt { font-family: var(--font-mono); font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); }
+  .conditions dd { margin: 0.2rem 0 0; font-size: 0.88rem; font-variant-numeric: tabular-nums; }
+  .data-credit { font-size: 0.72rem; margin: 0.75rem 0 0; max-width: 620px; text-align: center; }
+  .time-readout { display: flex; align-items: baseline; gap: 0.75rem; }
+  .clock { font-family: var(--font-cyber); font-size: 2.4rem; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+  input[type='range'] { width: 100%; accent-color: var(--accent); margin-top: 0.5rem; }
+  .time-scale { display: flex; justify-content: space-between; font-size: 0.75rem; }
+  .time-actions { display: flex; gap: 0.5rem; margin-top: 1rem; }
+  .time-actions .btn { padding: 0.55rem 1rem; font-size: 0.9rem; }
+  .lst { font-size: 0.82rem; margin: 1rem 0 0; }
+  .dome-panel { display: flex; flex-direction: column; align-items: center; }
+
+  .filters { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.5rem; }
+  .filter { background: transparent; cursor: pointer; font: inherit; font-size: 0.8rem; }
+  .filter.is-active, .filter:hover { border-color: var(--accent); color: var(--accent); }
+
+  .targets { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 1.25rem; }
+  .target[hidden] { display: none; }
+  .target-media {
+    position: relative;
+    height: 150px;
+    background: radial-gradient(ellipse at 72% 50%, #141b40, #04060d 75%) center / cover;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+  }
+  .target-glyph { font-size: 2.5rem; color: var(--accent); text-shadow: 0 0 20px var(--accent-glow); }
+  .vis-badge {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0.25rem 0.65rem;
+    border-radius: 999px;
+    background: rgba(3, 5, 14, 0.8);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(6px);
+  }
+  .vis-badge.up { color: #6ee7b7; border-color: rgba(110, 231, 183, 0.5); }
+  .vis-badge.low { color: #fbbf24; border-color: rgba(251, 191, 36, 0.5); }
+  .vis-badge.down { color: var(--text-muted); }
+  .vis-badge.never { color: #f87171; border-color: rgba(248, 113, 113, 0.4); }
+  .target h3 { margin: 0.2rem 0 0.75rem; }
+  .coords {
+    display: grid;
+    grid-template-columns: auto 1fr auto 1fr;
+    gap: 0.3rem 0.7rem;
+    margin: 0 0 0.75rem;
+    font-size: 0.82rem;
+  }
+  .coords dt { color: var(--text-muted); }
+  .coords dd { margin: 0; font-family: var(--font-mono); font-size: 0.78rem; }
+  .equip { font-size: 0.85rem; margin: 0 0 0.4rem; color: var(--text) !important; }
+  .live { font-size: 0.85rem; margin: 0 0 0.75rem; min-height: 2.6em; }
+  .hop summary { cursor: pointer; color: var(--accent); font-weight: 600; font-size: 0.9rem; }
+  .hop ol { padding-left: 1.2rem; font-size: 0.88rem; margin: 0.75rem 0; }
+  .hop li { margin: 0.3rem 0; }
+  .tip { font-size: 0.85rem; color: var(--text) !important; margin: 0; }
+  .target.flash { animation: flash 1.4s ease; }
+  @keyframes flash { 0%, 100% { box-shadow: none; } 30% { box-shadow: 0 0 0 2px var(--accent), 0 0 40px var(--accent-glow); } }
+  .explainer { margin: 4rem 0 0; max-width: var(--maxw-prose); }
+
+  @media (max-width: 900px) {
+    .observatory { grid-template-columns: minmax(0, 1fr); }
+  }
+  .log-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin: 0.2rem 0 0.6rem;
+    padding: 0.4rem 0.8rem;
+    border-radius: 999px;
+    border: 1px dashed var(--border);
+    background: transparent;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: color 0.2s, border-color 0.2s, background 0.2s;
+  }
+  .log-btn:hover { color: var(--accent); border-color: var(--accent); }
+  .log-btn[aria-pressed='true'] {
+    border-style: solid;
+    border-color: var(--success);
+    color: var(--success);
+    background: color-mix(in srgb, var(--success) 10%, transparent);
+  }
+  .log-btn.stamp { animation: stamp 0.5s cubic-bezier(0.2, 1.6, 0.4, 1); }
+  @keyframes stamp { 0% { transform: scale(1.5) rotate(-8deg); opacity: 0.3; } 100% { transform: none; opacity: 1; } }
+  .target.is-logged { border-color: color-mix(in srgb, var(--success) 45%, var(--border)); }
+  .passport-link {
+    display: inline-block;
+    margin-top: 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+</style>
