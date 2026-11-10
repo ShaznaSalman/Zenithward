@@ -1,0 +1,68 @@
+---
+/**
+ * All-sky chart for the observer: the horizon is the outer circle, the zenith is the centre.
+ * Oriented as seen lying on your back with your head to the north: North at top, East on the LEFT.
+ * The sky itself (stars, constellations, Sun, Moon, planets) is drawn on the canvas by
+ * src/lib/skychart.ts; target points are positioned by the Sky Atlas page script (data-dome-target).
+ */
+import targets from '@data/targets.json';
+---
+
+<figure class="dome-wrap">
+  <div class="dome-stage">
+    <canvas class="dome-sky" id="dome-sky" aria-hidden="true"></canvas>
+    <svg class="dome" viewBox="-120 -120 240 240" role="img" aria-label="Chart of the sky above your location: stars, constellations, the Moon, planets and atlas targets">
+      <circle r="100" fill="none" stroke="var(--border)" />
+      <circle r="66.7" class="ring" />
+      <circle r="33.3" class="ring" />
+      <line x1="-100" y1="0" x2="100" y2="0" class="ring" />
+      <line x1="0" y1="-100" x2="0" y2="100" class="ring" />
+      <text x="0" y="-106" class="cardinal">N</text>
+      <text x="0" y="112" class="cardinal">S</text>
+      <text x="-110" y="3" class="cardinal">E</text>
+      <text x="110" y="3" class="cardinal">W</text>
+      <text x="2" y="-35" class="alt-label">60°</text>
+      <text x="2" y="-68" class="alt-label">30°</text>
+      <g class="dome-points">
+        {
+          targets.targets.map((t) => (
+            <g class="pt" data-dome-target={t.id} style="display:none">
+              <circle r="2.2" class="pt-dot" />
+              <circle r="4.6" class="pt-halo" />
+              <text x="4" y="-3.2" class="pt-label">{t.catalog.length < 9 ? t.catalog : t.name.split(' ')[0]}</text>
+            </g>
+          ))
+        }
+      </g>
+    </svg>
+  </div>
+  <figcaption class="muted">
+    North at the top, <strong>east on the left</strong>; the centre is the zenith and the rim is your horizon. Hold it overhead to match the sky.
+    <span class="legend"><i class="lg-star"></i> Stars to the naked-eye limit <i class="lg-planet"></i> Planets <i class="lg-target"></i> Atlas targets</span>
+  </figcaption>
+</figure>
+
+<style>
+  .dome-wrap { margin: 0; text-align: center; width: 100%; }
+  .dome-stage { position: relative; width: 100%; max-width: 620px; aspect-ratio: 1; margin: 0 auto; }
+  .dome-sky, .dome { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .dome { overflow: visible; }
+  .ring { fill: none; stroke: rgba(142, 168, 255, 0.14); stroke-width: 0.35; stroke-dasharray: 2 2; }
+  .cardinal { fill: var(--accent); font-size: 8px; font-weight: 700; text-anchor: middle; font-family: var(--font-display); }
+  .alt-label { fill: var(--text-muted); font-size: 4.5px; opacity: 0.6; }
+  .pt { cursor: pointer; transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.1, 1); }
+  .pt-dot { fill: none; stroke: var(--accent); stroke-width: 0.7; }
+  .pt-halo { fill: none; stroke: var(--accent); stroke-width: 0.5; opacity: 0.5; animation: pulse 2.4s ease-out infinite; transform-origin: center; transform-box: fill-box; }
+  .pt-label { fill: var(--accent); font-size: 4.2px; font-weight: 600; paint-order: stroke; stroke: rgba(3, 5, 14, 0.85); stroke-width: 1.4px; }
+  .pt:hover .pt-dot, .pt.is-active .pt-dot { fill: var(--accent); }
+  figcaption { font-size: 0.82rem; margin-top: 0.75rem; line-height: 1.6; }
+  .legend { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.35rem 0.9rem; margin-top: 0.35rem; font-size: 0.75rem; }
+  .legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: -0.5rem; }
+  .lg-star { background: #fff; }
+  .lg-planet { background: #ffe2a0; }
+  .lg-target { border: 1.5px solid var(--accent); }
+  :global(:root[data-theme='red']) .lg-star, :global(:root[data-theme='red']) .lg-planet { background: var(--accent); }
+  :global(:root[data-theme='red']) .ring { stroke: rgba(255, 60, 40, 0.18); }
+  @keyframes pulse { from { transform: scale(0.5); opacity: 0.9; } to { transform: scale(1.6); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .pt-halo { animation: none; } }
+</style>
