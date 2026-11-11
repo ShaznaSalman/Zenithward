@@ -1,0 +1,233 @@
+---
+import BaseLayout from '@layouts/BaseLayout.astro';
+import Icon from '@components/Icon.astro';
+import targetsData from '@data/targets.json';
+import { BADGES } from '../scripts/passport';
+
+const targets = targetsData.targets.map((t) => ({ id: t.id, name: t.name, catalog: t.catalog, type: t.type, constellation: t.constellation }));
+const short = (c: string) => c.split('/')[0].trim();
+---
+
+<BaseLayout title="Sky Passport" description="Collect a stamp for every Sky Atlas object you observe.">
+  <section class="page-hero">
+    <div class="container">
+      <span class="eyebrow">Sky passport</span>
+      <h1 data-scramble>Proof you were <em>there</em></h1>
+      <p class="lede">
+        Every object you track down earns a stamp. Find a target in the <a href="/atlas/">Sky Atlas</a>, get it in your
+        eyepiece (or binoculars, or just your eyes), then press <strong>Log it</strong>. Your passport lives in this browser.
+      </p>
+    </div>
+  </section>
+
+  <div class="container">
+    <section class="summary">
+      <div class="ring" style="--p:0">
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <circle cx="60" cy="60" r="52" class="track"></circle>
+          <circle cx="60" cy="60" r="52" class="bar"></circle>
+        </svg>
+        <div class="ring-text"><strong data-pp="count">0</strong><span>of {targets.length}</span></div>
+      </div>
+      <div class="summary-text">
+        <h2 data-pp="rank">Your passport is empty</h2>
+        <p class="muted" data-pp="next">Head to the Sky Atlas, pick something that's up tonight, and log your first object.</p>
+        <div class="summary-actions">
+          <a class="btn" href="/atlas/">Open the Sky Atlas →</a>
+          <button class="btn btn-ghost" type="button" data-pp="reset" hidden>Clear passport</button>
+        </div>
+      </div>
+    </section>
+
+    <h2 class="section-title">Badges</h2>
+    <ul class="badges">
+      {
+        BADGES.map((b) => (
+          <li class="badge" data-badge={b.id}>
+            <span class="medal" aria-hidden="true"><Icon name="sparkle" size={22} /></span>
+            <span>
+              <strong>{b.name}</strong>
+              <span class="muted">{b.desc}</span>
+            </span>
+          </li>
+        ))
+      }
+    </ul>
+
+    <h2 class="section-title">Stamps</h2>
+    <ul class="stamps">
+      {
+        targets.map((t, i) => (
+          <li class="stamp" data-id={t.id} style={`--r:${((i * 37) % 13) - 6}deg`}>
+            <a href={`/atlas/#t-${t.id}`}>
+              <svg viewBox="0 0 120 120" aria-hidden="true">
+                <circle cx="60" cy="60" r="56" class="o1" />
+                <circle cx="60" cy="60" r="47" class="o2" />
+                <path id={`arc-${t.id}`} d="M 18 60 A 42 42 0 0 1 102 60" fill="none" />
+                <text class="arc"><textPath href={`#arc-${t.id}`} startOffset="50%" text-anchor="middle">{t.type.toUpperCase()}</textPath></text>
+                <text x="60" y="68" class="cat" text-anchor="middle">{short(t.catalog)}</text>
+                <text x="60" y="88" class="date" text-anchor="middle" data-date></text>
+              </svg>
+              <span class="name">{t.name}</span>
+              <span class="sr-only" data-status>not logged yet</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</BaseLayout>
+
+<script define:vars={{ targets }}>
+  window.__ppTargets = targets;
+</script>
+
+<script>
+  import { load, save, BADGES } from '../scripts/passport';
+  type T = { id: string; name: string; catalog: string; type: string };
+  const targets = (window as any).__ppTargets as T[];
+  const q = (k: string) => document.querySelector<HTMLElement>(`[data-pp="${k}"]`)!;
+  const RANKS = ['Your passport is empty', 'Stargazer', 'Sky Wanderer', 'Deep-Sky Hunter', 'Night Navigator', 'Master of the Atlas'];
+
+  function render() {
+    const p = load();
+    const logged = targets.filter((t) => p[t.id]);
+    const n = logged.length;
+    const total = targets.length;
+    document.querySelector<HTMLElement>('.ring')!.style.setProperty('--p', String(n / total));
+    q('count').textContent = String(n);
+    q('rank').textContent = n === 0 ? RANKS[0] : RANKS[Math.min(5, 1 + Math.floor((n / total) * 4.999))];
+    const nextBadge = BADGES.find((b) => !b.test(logged, total));
+    q('next').textContent =
+      n === 0
+        ? "Head to the Sky Atlas, pick something that's up tonight, and log your first object."
+        : nextBadge
+          ? `${n} stamped. Next badge, ${nextBadge.name}: ${nextBadge.desc}.`
+          : 'Every badge earned. You have seen the whole atlas. Clear skies!';
+    q('reset').hidden = n === 0;
+
+    document.querySelectorAll<HTMLElement>('.stamp').forEach((el) => {
+      const e = p[el.dataset.id!];
+      el.classList.toggle('is-stamped', Boolean(e));
+      el.querySelector('[data-date]')!.textContent = e
+        ? new Date(e.date).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: '2-digit' }).toUpperCase()
+        : '';
+      el.querySelector('[data-status]')!.textContent = e ? `logged ${new Date(e.date).toDateString()}` : 'not logged yet';
+    });
+    document.querySelectorAll<HTMLElement>('[data-badge]').forEach((el) => {
+      const b = BADGES.find((x) => x.id === el.dataset.badge)!;
+      el.classList.toggle('is-earned', b.test(logged, total));
+    });
+  }
+
+  q('reset').addEventListener('click', () => {
+    if (confirm('Clear every stamp from your sky passport? This cannot be undone.')) {
+      save({});
+      render();
+    }
+  });
+  addEventListener('passport:change', render);
+  addEventListener('storage', render); // another tab logged something
+  render();
+</script>
+
+<style>
+  .summary {
+    display: flex;
+    align-items: center;
+    gap: clamp(1.5rem, 4vw, 3.5rem);
+    flex-wrap: wrap;
+    padding: clamp(1.5rem, 3vw, 2.5rem);
+    margin-bottom: 3rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg-card);
+  }
+  .ring { position: relative; width: 170px; height: 170px; flex: none; }
+  .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ring circle { fill: none; stroke-width: 6; }
+  .ring .track { stroke: var(--border); }
+  .ring .bar {
+    stroke: var(--accent);
+    stroke-linecap: round;
+    stroke-dasharray: 326.7;
+    stroke-dashoffset: calc(326.7 * (1 - var(--p)));
+    transition: stroke-dashoffset 1s cubic-bezier(0.2, 0.7, 0.1, 1);
+    filter: drop-shadow(0 0 6px var(--accent-glow));
+  }
+  .ring-text { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; line-height: 1; }
+  .ring-text strong { font-family: var(--font-cyber); font-weight: 600; font-size: 3.4rem; }
+  .ring-text span { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-muted); margin-top: 0.3rem; }
+  .summary-text { flex: 1; min-width: 240px; }
+  .summary-text h2 { margin: 0 0 0.5rem; }
+  .summary-actions { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 1.25rem; }
+
+  .section-title { font-size: clamp(1.5rem, 2.6vw, 2.1rem); margin: 0 0 1.25rem; }
+
+  .badges {
+    list-style: none;
+    margin: 0 0 3.5rem;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 0.75rem;
+  }
+  .badge {
+    display: flex;
+    gap: 0.9rem;
+    align-items: center;
+    padding: 0.9rem 1rem;
+    border: 1px dashed var(--border);
+    border-radius: var(--radius);
+    transition: border-color 0.4s;
+  }
+  .badge strong { display: block; font-family: var(--font-display); font-weight: 500; color: var(--text-muted); }
+  .badge.is-earned strong { color: var(--text); }
+  .badge .muted { font-size: 0.85rem; }
+  .medal {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    flex: none;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+  }
+  .badge.is-earned { opacity: 1; border-style: solid; border-color: color-mix(in srgb, #ffd28a 45%, var(--border)); }
+  .badge.is-earned .medal {
+    color: #2a1c05;
+    border: 0;
+    background: radial-gradient(circle at 35% 30%, #fff3d6, #ffcf7a 45%, #c98a2b);
+    box-shadow: 0 0 18px rgba(255, 200, 110, 0.35);
+  }
+
+  .stamps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 1.5rem 1rem;
+  }
+  .stamp a { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; text-decoration: none; color: var(--text-muted); }
+  .stamp svg { width: 100%; max-width: 140px; aspect-ratio: 1; overflow: visible; transition: transform 0.4s cubic-bezier(0.2, 1.4, 0.4, 1); }
+  .stamp circle { fill: none; stroke: var(--border); stroke-width: 1.5; stroke-dasharray: 4 5; }
+  .stamp .arc { font-family: var(--font-mono); font-size: 8.5px; letter-spacing: 2px; fill: var(--text-muted); opacity: 0.6; }
+  .stamp .cat { font-family: var(--font-display); font-style: italic; font-size: 22px; fill: var(--text-muted); opacity: 0.45; }
+  .stamp .date { font-family: var(--font-mono); font-size: 8px; letter-spacing: 1.5px; }
+  .stamp .name { font-size: 0.85rem; text-align: center; }
+  .stamp a:hover svg { transform: scale(1.05); }
+
+  /* inked stamp: solid rings, slight rotation, colour */
+  .stamp.is-stamped svg { transform: rotate(var(--r)); color: var(--stamp, #ff8d7a); }
+  .stamp:nth-child(3n + 1) { --stamp: #ff8d7a; }
+  .stamp:nth-child(3n + 2) { --stamp: #8ea8ff; }
+  .stamp:nth-child(3n + 3) { --stamp: #7fd8b5; }
+  .stamp.is-stamped circle { stroke: var(--stamp); stroke-dasharray: none; }
+  .stamp.is-stamped .o1 { stroke-width: 3; }
+  .stamp.is-stamped .arc, .stamp.is-stamped .cat, .stamp.is-stamped .date { fill: var(--stamp); opacity: 1; }
+  .stamp.is-stamped .name { color: var(--text); }
+  .stamp.is-stamped svg { filter: drop-shadow(0 0 10px color-mix(in srgb, var(--stamp) 25%, transparent)); }
+  :global(:root[data-theme='red']) .stamp { --stamp: var(--accent) !important; }
+</style>
