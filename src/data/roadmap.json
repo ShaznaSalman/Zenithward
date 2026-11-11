@@ -1,0 +1,330 @@
+{
+  "_note": "Stages of the learning roadmap. track: 'both' | 'observing' | 'imaging'. links point to lessons/tools on this site.",
+  "ranks": [
+    "Stargazer",
+    "Sky Navigator",
+    "Observer",
+    "Imager",
+    "Astrophotographer",
+    "Citizen Scientist"
+  ],
+  "stages": [
+    {
+      "id": "naked-eye",
+      "title": "Naked-Eye Explorer",
+      "icon": "eye",
+      "track": "both",
+      "rank": "Stargazer",
+      "time": "Weeks 1–4",
+      "summary": "Learn the sky with nothing but your eyes. Everything else builds on this.",
+      "skills": [
+        "Recognise 10 bright constellations",
+        "Dark adaptation & red light",
+        "Spot planets (they don't twinkle)",
+        "Follow the Moon's phases"
+      ],
+      "gear": [
+        "A red torch",
+        "Stellarium (free) or a planisphere",
+        "A reclining chair"
+      ],
+      "challenge": "Find Polaris using the Plough's pointer stars and estimate your latitude with your fist.",
+      "links": [
+        {
+          "label": "Your First Night Out",
+          "href": "/learn/beginner/01-your-first-night-out/"
+        },
+        {
+          "label": "Finding Your Way Around the Sky",
+          "href": "/learn/beginner/02-finding-your-way-around-the-sky/"
+        }
+      ]
+    },
+    {
+      "id": "coordinates",
+      "title": "Coordinates & Planning",
+      "icon": "compass",
+      "track": "both",
+      "rank": "Sky Navigator",
+      "time": "Weeks 3–6",
+      "summary": "Understand how astronomers describe positions, and plan nights that actually work.",
+      "skills": [
+        "Right Ascension & Declination",
+        "Altitude & azimuth",
+        "Reading weather, seeing & transparency",
+        "The Bortle scale and the Moon's effect"
+      ],
+      "gear": [
+        "Planetarium app",
+        "Clear-sky forecast app",
+        "Light-pollution map"
+      ],
+      "challenge": "Use the Sky Atlas to predict when Orion rises tonight, then go and check you were right.",
+      "links": [
+        {
+          "label": "Sky Coordinates 101",
+          "href": "/learn/beginner/03-sky-coordinates/"
+        },
+        {
+          "label": "Sky Atlas",
+          "href": "/atlas/"
+        },
+        {
+          "label": "Moon Phase Calendar",
+          "href": "/tools/moon/"
+        },
+        {
+          "label": "Bortle Explorer",
+          "href": "/tools/bortle/"
+        }
+      ]
+    },
+    {
+      "id": "binoculars",
+      "title": "Binocular Observer",
+      "icon": "binoculars",
+      "track": "observing",
+      "rank": "Observer",
+      "time": "Months 1–3",
+      "summary": "Binoculars show thousands of stars, Jupiter's moons and dozens of deep-sky objects.",
+      "skills": [
+        "Star-hopping",
+        "Finding Messier objects",
+        "Lunar features",
+        "Keeping an observing log"
+      ],
+      "gear": [
+        "7×50 or 10×50 binoculars",
+        "A tripod adapter (optional)"
+      ],
+      "challenge": "Find and log 10 Messier objects. Try M31, M45, M42, M44 and M13 first.",
+      "links": [
+        {
+          "label": "Sky Atlas: star-hop guides",
+          "href": "/atlas/"
+        }
+      ]
+    },
+    {
+      "id": "telescope",
+      "title": "First Telescope",
+      "icon": "telescope",
+      "track": "observing",
+      "rank": "Observer",
+      "time": "Months 3–6",
+      "summary": "Aperture opens up planets, galaxies, nebulae and double stars.",
+      "skills": [
+        "Aperture vs. magnification",
+        "Choosing eyepieces",
+        "Aligning the finder",
+        "Collimation (Newtonians)"
+      ],
+      "gear": [
+        "6–8\" Dobsonian (best value)",
+        "A low-power and a high-power eyepiece"
+      ],
+      "challenge": "See Saturn's rings, Jupiter's cloud belts, the Ring Nebula and gold-and-blue Albireo.",
+      "links": [
+        {
+          "label": "Choosing Your First Telescope",
+          "href": "/learn/telescopes/01-choosing-your-first-telescope/"
+        }
+      ]
+    },
+    {
+      "id": "camera-tripod",
+      "title": "Camera & Tripod",
+      "icon": "camera",
+      "track": "imaging",
+      "rank": "Imager",
+      "time": "Months 2–6",
+      "summary": "Your first astrophotos: Milky Way, constellations and nightscapes.",
+      "skills": [
+        "Manual exposure & RAW",
+        "Focusing on stars",
+        "The NPF / 500 rules",
+        "Stacking to reduce noise"
+      ],
+      "gear": [
+        "DSLR or mirrorless camera",
+        "Fast wide lens (14–24 mm, f/2.8 or faster)",
+        "Sturdy tripod"
+      ],
+      "challenge": "Shoot and stack 20 frames of the Milky Way on a moonless night.",
+      "links": [
+        {
+          "label": "Your First Milky Way Photo",
+          "href": "/learn/astrophotography/02-your-first-milky-way-photo/"
+        },
+        {
+          "label": "Exposure Calculator",
+          "href": "/tools/exposure/"
+        },
+        {
+          "label": "What Is Stacking?",
+          "href": "/learn/processing/01-what-is-stacking/"
+        }
+      ]
+    },
+    {
+      "id": "moon-planets",
+      "title": "Moon & Planets",
+      "icon": "moon",
+      "track": "imaging",
+      "rank": "Imager",
+      "time": "Months 4–9",
+      "summary": "High-resolution imaging of bright targets, using video and 'lucky imaging'.",
+      "skills": [
+        "Recording video (SER/AVI)",
+        "Lucky imaging & stacking",
+        "Wavelet sharpening",
+        "Judging atmospheric seeing"
+      ],
+      "gear": [
+        "Any telescope",
+        "Phone adapter or planetary camera",
+        "AutoStakkert! and RegiStax (free)"
+      ],
+      "challenge": "Capture Jupiter with the Great Red Spot visible, or a sharp crater field along the terminator.",
+      "links": [
+        {
+          "label": "Photographing the Moon with a Phone",
+          "href": "/learn/astrophotography/01-photographing-the-moon-with-a-phone/"
+        }
+      ]
+    },
+    {
+      "id": "tracked",
+      "title": "Tracked Wide-Field",
+      "icon": "mount",
+      "track": "imaging",
+      "rank": "Astrophotographer",
+      "time": "Months 6–12",
+      "summary": "A star tracker unlocks minutes-long exposures and big nebulae and galaxies.",
+      "skills": [
+        "Polar alignment",
+        "Darks, flats and bias frames",
+        "Framing with focal length",
+        "Integration time planning"
+      ],
+      "gear": [
+        "Star tracker",
+        "50–200 mm lens",
+        "Intervalometer"
+      ],
+      "challenge": "Capture the Andromeda Galaxy with at least one hour of total integration.",
+      "links": [
+        {
+          "label": "Field of View Calculator",
+          "href": "/tools/fov/"
+        },
+        {
+          "label": "Andromeda in the Atlas",
+          "href": "/atlas/#t-m31"
+        }
+      ]
+    },
+    {
+      "id": "deep-sky",
+      "title": "Deep-Sky Imaging",
+      "icon": "galaxy",
+      "track": "imaging",
+      "rank": "Astrophotographer",
+      "time": "Year 1–2",
+      "summary": "Telescope + equatorial mount + guiding = sharp, deep images of faint targets.",
+      "skills": [
+        "Equatorial mounts & balancing",
+        "Autoguiding (PHD2)",
+        "Plate solving",
+        "Capture automation (N.I.N.A.)"
+      ],
+      "gear": [
+        "Small apochromatic refractor (60–80 mm)",
+        "GoTo equatorial mount",
+        "Guide scope + guide camera",
+        "Cooled astro camera (optional)"
+      ],
+      "challenge": "Image the Orion Nebula and blend short exposures to recover the bright Trapezium core.",
+      "links": [
+        {
+          "label": "Orion Nebula in the Gallery",
+          "href": "/gallery/orion-nebula/"
+        }
+      ]
+    },
+    {
+      "id": "processing",
+      "title": "Processing Mastery",
+      "icon": "processing",
+      "track": "imaging",
+      "rank": "Astrophotographer",
+      "time": "Year 1+",
+      "summary": "Half of astrophotography happens at the computer. Great processing doubles your data's value.",
+      "skills": [
+        "Background extraction",
+        "Colour calibration",
+        "Stretching (linear → non-linear)",
+        "Noise & star reduction"
+      ],
+      "gear": [
+        "Siril (free)",
+        "GIMP or Photoshop",
+        "PixInsight (paid, optional)"
+      ],
+      "challenge": "Re-process your very first deep-sky data set and put the before/after side by side.",
+      "links": [
+        {
+          "label": "What Is Stacking?",
+          "href": "/learn/processing/01-what-is-stacking/"
+        }
+      ]
+    },
+    {
+      "id": "narrowband",
+      "title": "Narrowband & Mosaics",
+      "icon": "spectrum",
+      "track": "imaging",
+      "rank": "Astrophotographer",
+      "time": "Year 2+",
+      "summary": "Filters that isolate single wavelengths beat light pollution and the Moon, and create the 'Hubble palette'.",
+      "skills": [
+        "Hα, OIII and SII filters",
+        "Mono cameras & filter wheels",
+        "SHO / HOO colour palettes",
+        "Multi-panel mosaics"
+      ],
+      "gear": [
+        "Mono cooled camera + filter wheel",
+        "Narrowband filters (or a dual-band filter for colour cameras)"
+      ],
+      "challenge": "Capture the Pillars of Creation (M16) in hydrogen-alpha.",
+      "links": [
+        {
+          "label": "Pillars of Creation",
+          "href": "/gallery/pillars-of-creation/"
+        }
+      ]
+    },
+    {
+      "id": "science",
+      "title": "Contribute to Science",
+      "icon": "flask",
+      "track": "both",
+      "rank": "Citizen Scientist",
+      "time": "Any time",
+      "summary": "Amateurs make real discoveries: variable stars, exoplanet transits, comets and meteors.",
+      "skills": [
+        "Variable-star estimates",
+        "Exoplanet transit photometry",
+        "Meteor counting",
+        "Reporting observations"
+      ],
+      "gear": [
+        "Whatever you already have!",
+        "AAVSO, IMO or Zooniverse accounts (free)"
+      ],
+      "challenge": "Submit your first observation to the AAVSO or the International Meteor Organization.",
+      "links": []
+    }
+  ]
+}
