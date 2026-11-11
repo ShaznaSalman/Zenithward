@@ -1,0 +1,5 @@
+{
+  "_note": "Your own events only (star parties, club nights, launches…). Meteor showers, Moon phases, eclipses, equinoxes, solstices and planet events are calculated automatically in src/lib/events.ts. Fields: date (YYYY-MM-DD), optional time (HH:MM, local), title, description.",
+  "_example": { "date": "2027-03-13", "time": "20:00", "title": "Messier marathon night", "description": "See how many of the 110 Messier objects you can find in one night." },
+  "events": []
+}
