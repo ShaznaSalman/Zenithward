@@ -1,0 +1,220 @@
+{
+  "_note": "Stops on the home page's scroll-driven 'Cosmic Journey'. lightTravel is shown as the big counter; seconds is used for the log-scale progress rail. Optional 'frame' lines a round subject up with the previous stop so the images morph seamlessly: mode 'disc' (optional 'size' scales it, e.g. 0.62) = x/y are the disc centre and r its radius as fractions of image height (x as a fraction of width), ar = width/height; mode 'sphere' wraps a flat map (e.g. Jupiter) onto a rotating globe. Without 'frame' the image fills the screen. 'mood' picks the soundscape for that stop (calm, fire, giant, ice, nebula, violent, core, abyss, galaxy, deep).",
+  "stops": [
+    {
+      "name": "The Moon",
+      "image": "/images/space/moon.jpg",
+      "distance": "384,400 km",
+      "lightTravel": {
+        "value": 1.3,
+        "unit": "light-seconds"
+      },
+      "seconds": 1.3,
+      "fact": "Apollo astronauts left mirrors on the surface. Observatories still bounce lasers off them to measure the Moon's distance to within millimetres.",
+      "frame": {
+        "mode": "disc",
+        "x": 0.5,
+        "y": 0.506,
+        "r": 0.437,
+        "ar": 1.0526
+      },
+      "mood": "calm"
+    },
+    {
+      "name": "The Sun",
+      "image": "/images/space/sun.jpg",
+      "distance": "150 million km",
+      "lightTravel": {
+        "value": 8.3,
+        "unit": "light-minutes"
+      },
+      "seconds": 499,
+      "fact": "If the Sun vanished, we wouldn't know for over eight minutes. Never look at it without a certified solar filter.",
+      "frame": {
+        "mode": "disc",
+        "x": 0.5,
+        "y": 0.5,
+        "r": 0.418,
+        "ar": 1.7778
+      },
+      "mood": "fire"
+    },
+    {
+      "name": "Jupiter",
+      "image": "/images/space/jupiter.jpg",
+      "distance": "~630–930 million km",
+      "lightTravel": {
+        "value": 43,
+        "unit": "light-minutes (avg.)"
+      },
+      "seconds": 2580,
+      "fact": "The Great Red Spot is a storm wider than Earth that has raged for at least 150 years, and it's visible in a small backyard telescope.",
+      "frame": {
+        "mode": "sphere"
+      },
+      "mood": "giant"
+    },
+    {
+      "name": "Saturn",
+      "image": "/images/space/saturn.jpg",
+      "distance": "~1.2–1.7 billion km",
+      "lightTravel": {
+        "value": 80,
+        "unit": "light-minutes (avg.)"
+      },
+      "seconds": 4800,
+      "fact": "Saturn's rings span about 280,000 km but are mostly only tens of metres thick: thinner, in proportion, than a sheet of paper.",
+      "frame": {
+        "mode": "disc",
+        "x": 0.314,
+        "y": 0.461,
+        "r": 0.352,
+        "ar": 1.1674
+      },
+      "mood": "giant"
+    },
+    {
+      "name": "Pluto",
+      "image": "/images/space/pluto.jpg",
+      "distance": "~5.9 billion km (avg.)",
+      "lightTravel": {
+        "value": 5.5,
+        "unit": "light-hours (avg.)"
+      },
+      "seconds": 19800,
+      "fact": "New Horizons took nine years to get here and flew past in 2015. That pale 'heart' is Sputnik Planitia, a plain of frozen nitrogen about 1,000 km across that slowly churns like a lava lamp.",
+      "frame": {
+        "mode": "disc",
+        "x": 0.499,
+        "y": 0.491,
+        "r": 0.429,
+        "ar": 1
+      },
+      "mood": "ice"
+    },
+    {
+      "name": "The Orion Nebula",
+      "image": "/images/space/orion-nebula.jpg",
+      "distance": "M42 · in our galaxy",
+      "lightTravel": {
+        "value": 1344,
+        "unit": "light-years"
+      },
+      "seconds": 42400000000.0,
+      "fact": "A stellar nursery visible to the naked eye as the fuzzy 'sword' of Orion, where thousands of new stars are being born right now.",
+      "mood": "nebula"
+    },
+    {
+      "name": "The Pillars of Creation",
+      "image": "/images/space/pillars-of-creation.jpg",
+      "distance": "M16 · Eagle Nebula",
+      "lightTravel": {
+        "value": 6500,
+        "unit": "light-years"
+      },
+      "seconds": 205000000000.0,
+      "fact": "Towers of cold gas and dust, each light-years tall, where new stars are being born, seen here in infrared by the James Webb Space Telescope.",
+      "mood": "nebula"
+    },
+    {
+      "name": "The Crab Nebula",
+      "image": "/images/space/crab-nebula.jpg",
+      "distance": "M1 · a supernova remnant in Taurus",
+      "lightTravel": {
+        "value": 6500,
+        "unit": "light-years"
+      },
+      "seconds": 206000000000.0,
+      "fact": "In 1054 astronomers in China recorded a 'guest star' bright enough to see in daylight for weeks. This is the wreckage, still expanding at about 1,500 km/s around a neutron star that spins 30 times a second.",
+      "mood": "violent"
+    },
+    {
+      "name": "The Galactic Centre",
+      "image": "/images/space/milky-way-panorama.jpg",
+      "distance": "Towards Sagittarius",
+      "lightTravel": {
+        "value": 26000,
+        "unit": "light-years"
+      },
+      "seconds": 820000000000.0,
+      "fact": "The core of our own galaxy is packed with hundreds of billions of stars, but thick lanes of dust hide it from optical telescopes. To see what's in the middle, astronomers had to switch to radio waves.",
+      "mood": "core"
+    },
+    {
+      "name": "Sagittarius A*",
+      "image": "/images/space/sgr-a-black-hole.jpg",
+      "distance": "The black hole at the heart of the Milky Way",
+      "lightTravel": {
+        "value": 26700,
+        "unit": "light-years"
+      },
+      "seconds": 843000000000.0,
+      "fact": "Four million times the mass of the Sun. This 2022 image from the Event Horizon Telescope (radio dishes linked across the whole planet) shows glowing gas swirling around the black hole's dark shadow.",
+      "frame": {
+        "mode": "disc",
+        "x": 0.498,
+        "y": 0.494,
+        "r": 0.3,
+        "ar": 1,
+        "size": 0.4
+      },
+      "mood": "abyss"
+    },
+    {
+      "name": "The Andromeda Galaxy",
+      "image": "/images/space/andromeda-galex.jpg",
+      "distance": "M31 · our nearest big neighbour",
+      "lightTravel": {
+        "value": 2500000,
+        "unit": "light-years"
+      },
+      "seconds": 79000000000000.0,
+      "fact": "The most distant thing most people can see with the naked eye. Its light left before modern humans existed.",
+      "mood": "galaxy"
+    },
+    {
+      "name": "The Whirlpool Galaxy",
+      "image": "/images/space/whirlpool-galaxy.jpg",
+      "distance": "M51 · in Canes Venatici",
+      "lightTravel": {
+        "value": 23000000,
+        "unit": "light-years"
+      },
+      "seconds": 730000000000000.0,
+      "fact": "A grand-design spiral galaxy tugging on a smaller companion. A favourite target for backyard astrophotographers.",
+      "mood": "galaxy"
+    },
+    {
+      "name": "M87*",
+      "image": "/images/space/m87-black-hole.jpg",
+      "distance": "The heart of galaxy M87 in Virgo",
+      "lightTravel": {
+        "value": 55000000,
+        "unit": "light-years"
+      },
+      "seconds": 1740000000000000.0,
+      "fact": "The first black hole ever photographed (2019). It weighs 6.5 billion Suns, and its shadow is wider than our entire Solar System. The light in this picture left before the dinosaurs died out.",
+      "frame": {
+        "mode": "disc",
+        "x": 0.492,
+        "y": 0.529,
+        "r": 0.2,
+        "ar": 1.716,
+        "size": 0.4
+      },
+      "mood": "abyss"
+    },
+    {
+      "name": "Webb's First Deep Field",
+      "image": "/images/space/deep-field.jpg",
+      "distance": "Galaxy cluster SMACS 0723",
+      "lightTravel": {
+        "value": 4600000000,
+        "unit": "light-years"
+      },
+      "seconds": 1.45e+17,
+      "fact": "A patch of sky the size of a grain of sand held at arm's length, packed with thousands of galaxies. Some are seen as they were over 13 billion years ago.",
+      "mood": "deep"
+    }
+  ]
+}
