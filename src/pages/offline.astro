@@ -1,0 +1,39 @@
+---
+import BaseLayout from '@layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="Offline" description="You're offline.">
+  <section class="page-hero offline">
+    <div class="container">
+      <span class="eyebrow">No signal</span>
+      <h1>Out of range, <em>under the stars</em></h1>
+      <p class="lede">
+        You're offline (which, out here, usually means the sky is properly dark). These pages were saved on this device
+        and still work:
+      </p>
+      <ul class="saved">
+        <li><a href="/atlas/">Sky Atlas: what's up tonight</a></li>
+        <li><a href="/tools/moon/">Moon phase calendar</a></li>
+        <li><a href="/tools/exposure/">Exposure calculator</a></li>
+        <li><a href="/tools/fov/">Field of view calculator</a></li>
+        <li><a href="/passport/">Your sky passport</a></li>
+        <li><a href="/roadmap/">Learning roadmap</a></li>
+      </ul>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .saved { list-style: none; padding: 0; margin: 2rem 0 0; display: grid; gap: 0.5rem; }
+  .saved a {
+    display: block;
+    padding: 0.9rem 1.1rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg-card);
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+    text-decoration: none;
+  }
+  .saved a:hover { border-color: var(--accent); }
+</style>
