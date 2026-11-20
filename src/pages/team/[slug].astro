@@ -1,0 +1,121 @@
+---
+import { getCollection, render, type CollectionEntry } from 'astro:content';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import Avatar from '@components/Avatar.astro';
+import Icon from '@components/Icon.astro';
+import PostCard from '@components/PostCard.astro';
+import GalleryCard from '@components/GalleryCard.astro';
+import WorkshopCard from '@components/WorkshopCard.astro';
+import { isLive, wallDay } from '@lib/format';
+
+export async function getStaticPaths() {
+  const team = await getCollection('team', isLive);
+  return team.map((person) => ({ params: { slug: person.id }, props: { person } }));
+}
+
+interface Props {
+  person: CollectionEntry<'team'>;
+}
+const { person } = Astro.props;
+const p = person.data;
+const { Content } = await render(person);
+const mine = (ref?: { id: string }) => ref?.id === person.id;
+
+const posts = (await getCollection('blog', ({ data }) => !data.draft && mine(data.author))).sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+const photos = (await getCollection('gallery', ({ data }) => mine(data.photographer))).sort((a, b) => a.data.order - b.data.order);
+const workshops = (await getCollection('workshops', (e) => isLive(e) && e.data.hosts.some(mine))).sort((a, b) => b.data.start.valueOf() - a.data.start.valueOf());
+const answers = await getCollection('qa', (e) => isLive(e) && mine(e.data.answeredBy));
+const today = new Date().toISOString().slice(0, 10);
+const isPast = (w: CollectionEntry<'workshops'>) => wallDay(w.data.end ?? w.data.start) < today;
+---
+
+<BaseLayout title={p.name} description={p.bio} image={p.avatar}>
+  <section class="page-hero">
+    <div class="container profile-head">
+      <Avatar person={person} size={132} />
+      <div>
+        <a href="/team/" class="back">← The team</a>
+        <span class="eyebrow">{p.role}{p.draft && ' · Draft (hidden on the live site)'}</span>
+        <h1>{p.name}</h1>
+        <p class="lede">{p.bio}</p>
+        <ul class="meta">
+          {p.location && <li class="with-icon"><Icon name="pin" size={15} /> {p.location}</li>}
+          {p.links.map((l) => <li><a href={l.url} rel="noopener me" target="_blank">{l.label} ↗</a></li>)}
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <div class="container profile-grid">
+    <div class="prose story"><Content /></div>
+    {
+      p.gear.length > 0 && (
+        <aside class="tool-panel">
+          <span class="eyebrow bare">In the kit bag</span>
+          <ul class="gear">{p.gear.map((g) => <li>{g}</li>)}</ul>
+        </aside>
+      )
+    }
+  </div>
+
+  {
+    workshops.length > 0 && (
+      <section class="container block">
+        <h2>Workshops</h2>
+        <div class="ws-list">{workshops.map((w, i) => <WorkshopCard workshop={w} past={isPast(w)} delay={i % 3} />)}</div>
+      </section>
+    )
+  }
+  {
+    photos.length > 0 && (
+      <section class="container wide block">
+        <h2>Photos</h2>
+        <div class="photo-grid">{photos.map((g, i) => <GalleryCard item={g} delay={i % 4} />)}</div>
+      </section>
+    )
+  }
+  {
+    posts.length > 0 && (
+      <section class="container block">
+        <h2>From the logbook</h2>
+        <div class="grid">{posts.map((post) => <PostCard post={post} />)}</div>
+      </section>
+    )
+  }
+  {
+    answers.length > 0 && (
+      <section class="container block">
+        <h2>Answers</h2>
+        <ul class="answers">{answers.map((a) => <li><a href={`/qa/#${a.id}`}>{a.data.question}</a></li>)}</ul>
+      </section>
+    )
+  }
+</BaseLayout>
+
+<style>
+  .profile-head { display: flex; gap: clamp(1.25rem, 4vw, 3rem); align-items: center; }
+  .profile-head h1 { margin: 0.2rem 0 0.75rem; }
+  .profile-head .lede { margin: 0 0 1rem; }
+  .back { display: inline-block; font-size: 0.85rem; margin-bottom: 0.75rem; }
+  .meta { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.4rem 1.5rem; font-size: 0.9rem; color: var(--text-muted); }
+
+  .profile-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 3rem; align-items: start; }
+  .story { margin: 0; }
+  .story > :global(:first-child) { margin-top: 0; }
+  .gear { list-style: none; padding: 0; margin: 0.75rem 0 0; display: grid; gap: 0.5rem; }
+  .gear li { padding-bottom: 0.5rem; border-bottom: 1px solid var(--border); }
+  .gear li:last-child { border: 0; padding: 0; }
+
+  .block { margin-top: 4rem; }
+  .block h2 { margin: 0 0 1.25rem; }
+  .ws-list { display: grid; gap: 1rem; }
+  .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); grid-auto-rows: 300px; gap: 1rem; }
+  .answers { padding-left: 1.2rem; display: grid; gap: 0.5rem; font-size: 1.05rem; }
+
+  @media (max-width: 860px) {
+    .profile-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    .profile-head { flex-direction: column; align-items: flex-start; }
+  }
+</style>
