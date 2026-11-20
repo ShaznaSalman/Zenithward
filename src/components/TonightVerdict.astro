@@ -1,0 +1,284 @@
+---
+/**
+ * "Should I go out tonight?" card for the home page: a verdict, the reasons, the best
+ * window, and an hour-by-hour strip of darkness, Moon and cloud. All worked out in the
+ * browser for the visitor's location (see src/scripts/tonight.ts).
+ */
+---
+
+<div class="tool-panel verdict" data-v="loading" aria-live="polite" aria-busy="true">
+  <div class="v-top">
+    <span class="v-badge" data-t="badge">Checking the sky…</span>
+    <a class="v-where" href="/atlas/" data-t="where" title="Set your exact location in the Sky Atlas"></a>
+  </div>
+  <h3 class="v-headline" data-t="headline">Working out darkness, Moon and clouds for tonight</h3>
+  <p class="v-detail muted" data-t="detail"></p>
+  <ul class="v-facts" data-t="facts"></ul>
+
+  <div class="v-strip-wrap" data-t="stripwrap" hidden>
+    <div class="v-strip" data-t="strip" aria-hidden="true"></div>
+    <div class="v-axis" data-t="axis" aria-hidden="true"></div>
+    <ul class="v-legend" aria-hidden="true">
+      <li><i class="k-dark"></i>Dark</li>
+      <li><i class="k-twi"></i>Twilight</li>
+      <li><i class="k-moon"></i>Moon up</li>
+      <li><i class="k-cloud"></i>Cloud</li>
+      <li><i class="k-best"></i>Best window</li>
+    </ul>
+  </div>
+  <div class="v-watch" data-t="watchwrap" hidden>
+    <button type="button" class="v-watch-btn" data-t="watch" aria-pressed="false"></button>
+    <span class="v-watch-note" data-t="watchnote"></span>
+  </div>
+  <p class="v-source" data-t="source"></p>
+  <noscript><p class="muted">This forecast is worked out in your browser, so it needs JavaScript.</p></noscript>
+</div>
+
+<script>
+  import { getLocation, latText } from '@lib/location';
+  import type { Tonight, Sample } from '../scripts/tonight';
+
+  const root = document.querySelector<HTMLElement>('.verdict')!;
+  const q = (k: string) => root.querySelector<HTMLElement>(`[data-t="${k}"]`)!;
+  const BADGE = { go: 'Go out', maybe: 'Worth a look', stay: 'Stay in', sun: 'No night' } as const;
+
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+  function strip(t: Tonight, hhmm: (d: Date) => string) {
+    // one column per 15-minute sample, grouped visually into hours by the axis
+    const astro = t.samples.some((s) => s.sun < -18);
+    const darkSun = astro ? -18 : -12;
+    const inBest = (s: Sample) => !!t.best && s.t >= t.best.start && s.t < t.best.end;
+    const now = Date.now();
+    q('strip').innerHTML = t.samples
+      .map((s) => {
+        const sky = s.sun < darkSun ? 'dark' : 'twi';
+        const moon = s.moon > 0 && t.moonIllum >= 0.15;
+        const cloud = s.cloud == null ? 0 : Math.round(s.cloud);
+        const past = s.t.valueOf() + 15 * 60_000 <= now;
+        const tip = `${hhmm(s.t)} · ${sky === 'dark' ? 'dark' : 'twilight'}${moon ? ' · Moon up' : ''}${s.cloud == null ? '' : ` · ${cloud}% cloud`}`;
+        return `<span class="c ${sky}${moon ? ' moon' : ''}${inBest(s) ? ' best' : ''}${past ? ' past' : ''}" style="--cloud:${cloud}%" title="${esc(tip)}"></span>`;
+      })
+      .join('');
+    // hour labels every 2–3 hours, positioned by fraction of the night
+    const a = t.sunset.valueOf(), b = t.sunrise.valueOf();
+    const span = b - a;
+    const stepH = span > 12 * 3600e3 ? 3 : 2;
+    const labels: string[] = [];
+    const first = new Date(a);
+    first.setMinutes(0, 0, 0);
+    for (let h = first.valueOf() + 3600e3; h < b; h += 3600e3) {
+      const d = new Date(h);
+      if (d.getHours() % stepH) continue;
+      labels.push(`<span style="left:${(((h - a) / span) * 100).toFixed(2)}%">${d.toLocaleTimeString([], { hour: 'numeric' })}</span>`);
+    }
+    q('axis').innerHTML = labels.join('');
+    q('stripwrap').hidden = false;
+  }
+
+  /* "Tell me if it clears tonight" */
+  let watchData: { slots: number[]; until: number; lat: number; lon: number } | null = null;
+  async function updateWatch(t: Tonight, loc: { lat: number; lon: number }) {
+    const w = await import('@lib/watch');
+    const darkSun = t.samples.some((s) => s.sun < -18) ? -18 : -12;
+    const now = Date.now();
+    const usable = t.samples.filter((s) => s.sun < darkSun && (s.moon <= 0 || t.moonIllum < 0.15)).map((s) => s.t.valueOf());
+    const future = usable.filter((ms) => ms + 15 * 60_000 > now);
+    watchData = { slots: usable, until: t.sunrise.valueOf(), lat: loc.lat, lon: loc.lon };
+    const cloud = new Map(t.samples.map((s) => [s.t.valueOf(), s.cloud]));
+    const active = w.getWatch();
+    if (active) await w.checkWatch(w.clearRun(active.slots, (ms) => cloud.get(ms)));
+    const current = w.getWatch();
+    const btn = q('watch'), note = q('watchnote');
+    const show = !!current || (t.verdict !== 'go' && future.length >= 8 && t.forecast.ok);
+    q('watchwrap').hidden = !show;
+    btn.setAttribute('aria-pressed', String(!!current && !current.notified));
+    if (current?.notified) {
+      btn.textContent = 'Clear spell found tonight';
+      note.textContent = 'We sent you a notification.';
+    } else if (current) {
+      btn.textContent = 'Watching tonight’s sky · stop';
+      note.textContent = 'We’ll notify you if a clear dark spell of 2 hours or more appears in the forecast before sunrise.';
+    } else {
+      btn.textContent = 'Tell me if it clears tonight';
+      note.textContent = '';
+    }
+  }
+  q('watch').addEventListener('click', async () => {
+    const w = await import('@lib/watch');
+    if (w.getWatch()) await w.stopWatch();
+    else if (watchData) await w.startWatch(watchData);
+    run();
+  });
+
+  async function run() {
+    const loc = getLocation();
+    q('where').textContent = loc.saved ? `For ${latText(loc.lat)} · change` : `For ${loc.name} · set your location`;
+    try {
+      const mod = await import('../scripts/tonight');
+      const t = await mod.tonight(loc.lat, loc.lon);
+      root.dataset.v = t.verdict;
+      q('badge').textContent = BADGE[t.verdict];
+      q('headline').textContent = t.headline;
+      q('detail').textContent = t.detail;
+      if (!('samples' in t)) return;
+
+      const pct = Math.round(t.moonIllum * 100);
+      const moonTxt =
+        t.moonIllum < 0.15
+          ? `Moon ${pct}%: no problem`
+          : t.moonRise && (!t.moonSet || t.moonRise < t.moonSet)
+            ? `Moon ${pct}%, rises ${mod.hhmm(t.moonRise)}`
+            : t.moonSet
+              ? `Moon ${pct}%, sets ${mod.hhmm(t.moonSet)}`
+              : `Moon ${pct}%, up all night`;
+      const facts = [
+        ['night', `Sunset ${mod.hhmm(t.sunset)} · sunrise ${mod.hhmm(t.sunrise)}`],
+        ['moon', moonTxt],
+        [
+          'cloud',
+          t.avgCloud == null
+            ? 'Cloud forecast unavailable'
+            : t.best?.cloud != null && t.avgCloud - t.best.cloud > 15
+              ? `${Math.round(t.best.cloud)}% cloud in that window (${Math.round(t.avgCloud)}% across the night)`
+              : `${Math.round(t.avgCloud)}% cloud while dark`,
+        ],
+      ];
+      q('facts').innerHTML = facts.map(([k, v]) => `<li data-k="${k}">${esc(v)}</li>`).join('');
+      strip(t, mod.hhmm);
+      await updateWatch(t, loc);
+
+      const f = t.forecast;
+      q('source').innerHTML = f.ok
+        ? `Cloud forecast: <a href="https://open-meteo.com/" rel="noopener">Open-Meteo</a>${f.stale && f.fetched ? ` (offline: using the forecast from ${esc(f.fetched.toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }))})` : ''}. Darkness and Moon calculated for your location.`
+        : 'Darkness and Moon calculated for your location.';
+    } catch (e) {
+      root.dataset.v = 'maybe';
+      q('badge').textContent = 'Unavailable';
+      q('headline').textContent = 'Couldn’t work out tonight’s sky';
+      q('detail').textContent = 'Try reloading the page.';
+      console.error(e);
+    } finally {
+      root.removeAttribute('aria-busy');
+    }
+  }
+
+  // the astronomy maths is a sizeable library: load it once the page has settled
+  'requestIdleCallback' in window ? requestIdleCallback(run, { timeout: 1500 }) : setTimeout(run, 600);
+  // stay live: recalculate every 15 minutes while the page is open (the cloud forecast itself is
+  // re-fetched at most hourly), as soon as the tab is shown again, and when the location changes
+  let lastRun = Date.now();
+  const refresh = () => { lastRun = Date.now(); run(); };
+  setInterval(() => { if (!document.hidden) refresh(); }, 15 * 60_000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - lastRun > 5 * 60_000) refresh(); });
+  addEventListener('atlas-location', refresh);
+</script>
+
+<style>
+  .verdict {
+    --v: var(--text-muted);
+    position: relative;
+    border-color: color-mix(in srgb, var(--v) 45%, var(--border));
+    background:
+      radial-gradient(ellipse at 0% 0%, color-mix(in srgb, var(--v) 12%, transparent), transparent 55%),
+      var(--bg-card);
+    margin-bottom: 2rem;
+    transition: border-color 0.4s;
+  }
+  .verdict[data-v='go'] { --v: var(--success); }
+  .verdict[data-v='maybe'] { --v: var(--warning); }
+  .verdict[data-v='stay'] { --v: #fb7185; }
+  :global(:root[data-theme='red']) .verdict[data-v='stay'] { --v: var(--accent); }
+
+  .v-top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+  .v-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--v);
+    padding: 0.3rem 0.75rem;
+    border: 1px solid color-mix(in srgb, var(--v) 50%, transparent);
+    border-radius: 999px;
+  }
+  .v-badge::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .verdict[data-v='loading'] .v-badge::before { animation: blink 1.2s ease-in-out infinite; }
+  @keyframes blink { 50% { opacity: 0.25; } }
+  .v-where { font-size: 0.82rem; color: var(--text-muted); }
+  .v-where:hover { color: var(--accent); }
+
+  .v-headline { font-size: clamp(1.45rem, 2.6vw, 2rem); font-weight: 400; margin: 0.9rem 0 0.4rem; }
+  .v-detail { margin: 0 0 1rem; max-width: 70ch; }
+  .v-detail:empty { display: none; }
+
+  .v-facts { list-style: none; margin: 0 0 1.25rem; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; font-size: 0.9rem; }
+  .v-facts:empty { display: none; }
+  .v-facts :global(li) { display: inline-flex; align-items: center; gap: 0.5em; }
+  .v-facts :global(li)::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); opacity: 0.7; }
+
+  /* hour-by-hour strip: each column is 15 minutes; cloud fills from the top */
+  .v-strip-wrap[hidden] { display: none; }
+  .v-strip { display: flex; height: 46px; border-radius: 6px; overflow: hidden; gap: 1px; }
+  .v-strip :global(.c) {
+    flex: 1;
+    position: relative;
+    background: color-mix(in srgb, var(--accent) 22%, var(--bg-elev));
+  }
+  .v-strip :global(.c.dark) { background: color-mix(in srgb, var(--bg) 70%, var(--bg-elev)); }
+  /* cloud: a soft grey curtain from the top, as tall as the cloud cover */
+  .v-strip :global(.c)::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: var(--cloud);
+    background: color-mix(in srgb, var(--text-muted) 55%, transparent);
+  }
+  /* moon up: a pale line along the bottom */
+  .v-strip :global(.c.moon)::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 5px;
+    background: #f1e7c8;
+  }
+  :global(:root[data-theme='red']) .v-strip :global(.c.moon)::after { background: var(--accent); }
+  .v-strip :global(.c.best) { box-shadow: inset 0 -2px 0 var(--success), inset 0 2px 0 var(--success); }
+  .v-strip :global(.c.past) { opacity: 0.35; }
+
+  .v-axis { position: relative; height: 1.4rem; margin-top: 0.3rem; font-family: var(--font-mono); font-size: 0.68rem; color: var(--text-muted); }
+  .v-axis :global(span) { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+
+  .v-legend { list-style: none; padding: 0; margin: 0.5rem 0 0; display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; font-size: 0.75rem; color: var(--text-muted); }
+  .v-legend li { display: inline-flex; align-items: center; gap: 0.45em; }
+  .v-legend i { width: 14px; height: 10px; border-radius: 2px; display: inline-block; }
+  .k-dark { background: color-mix(in srgb, var(--bg) 70%, var(--bg-elev)); border: 1px solid var(--border); }
+  .k-twi { background: color-mix(in srgb, var(--accent) 22%, var(--bg-elev)); }
+  .k-moon { background: #f1e7c8; height: 4px !important; }
+  :global(:root[data-theme='red']) .k-moon { background: var(--accent); }
+  .k-cloud { background: color-mix(in srgb, var(--text-muted) 55%, transparent); }
+  .k-best { border: 2px solid var(--success); }
+
+  .v-watch { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem; margin: 1.1rem 0 0; }
+  .v-watch[hidden] { display: none; }
+  .v-watch-btn {
+    display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.55rem 1rem; border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--border)); background: color-mix(in srgb, var(--accent) 10%, transparent);
+    color: var(--text); font: inherit; font-size: 0.86rem; cursor: pointer; transition: background 0.2s, box-shadow 0.2s;
+  }
+  .v-watch-btn::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--text-muted); }
+  .v-watch-btn:hover { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+  .v-watch-btn[aria-pressed='true'] { box-shadow: 0 0 16px -4px var(--accent); }
+  .v-watch-btn[aria-pressed='true']::before { background: var(--success); box-shadow: 0 0 8px var(--success); animation: watchpulse 2s infinite; }
+  @keyframes watchpulse { 50% { opacity: 0.35; } }
+  .v-watch-note { font-size: 0.78rem; color: var(--text-muted); }
+  .v-source { font-size: 0.72rem; color: var(--text-muted); margin: 1rem 0 0; }
+  .v-source:empty { display: none; }
+
+  @media (max-width: 520px) {
+    .v-strip { height: 38px; gap: 0; }
+    .v-facts { flex-direction: column; gap: 0.35rem; }
+  }
+</style>
