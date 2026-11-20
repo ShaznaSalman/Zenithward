@@ -1,0 +1,49 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import Avatar from '@components/Avatar.astro';
+import Icon from '@components/Icon.astro';
+import site from '@data/site.json';
+import { isLive } from '@lib/format';
+
+const team = (await getCollection('team', isLive)).sort((a, b) => a.data.order - b.data.order || a.data.name.localeCompare(b.data.name));
+---
+
+<BaseLayout title="The team" description={`The people behind ${site.name}: observers, astrophotographers and workshop hosts.`}>
+  <section class="page-hero">
+    <div class="container">
+      <span class="eyebrow">The team</span>
+      <h1 data-scramble>The people <em>behind the eyepiece</em></h1>
+      <p class="lede">Observers, imagers and workshop hosts. Each profile collects their posts, photos and answers.</p>
+    </div>
+  </section>
+
+  <section class="container">
+    {
+      team.length ? (
+        <div class="grid">
+          {team.map((p, i) => (
+            <a class="card member" href={`/team/${p.id}/`} data-reveal style={`--d:${i % 3}`}>
+              <div class="card-body">
+                <Avatar person={p} size={72} />
+                <h3>{p.data.name}{p.data.draft && <span class="tag">Draft</span>}</h3>
+                <span class="eyebrow bare">{p.data.role}</span>
+                <p>{p.data.bio}</p>
+                {p.data.location && <p class="loc with-icon"><Icon name="pin" size={14} /> {p.data.location}</p>}
+              </div>
+            </a>
+          ))}
+        </div>
+      ) : (
+        <p class="muted">Team profiles are on their way.</p>
+      )
+    }
+  </section>
+</BaseLayout>
+
+<style>
+  .member .card-body { display: flex; flex-direction: column; align-items: flex-start; }
+  .member h3 { margin: 1rem 0 0.2rem; display: flex; gap: 0.5rem; align-items: center; }
+  .member .eyebrow { margin: 0 0 0.6rem; }
+  .loc { font-size: 0.85rem !important; margin-top: 0.75rem !important; }
+</style>
