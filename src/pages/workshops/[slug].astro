@@ -1,0 +1,193 @@
+---
+import { getCollection, getEntries, render, type CollectionEntry } from 'astro:content';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import Avatar from '@components/Avatar.astro';
+import site from '@data/site.json';
+import { isLive, formatWall, formatWallTime, wallDay } from '@lib/format';
+
+export async function getStaticPaths() {
+  const all = await getCollection('workshops', isLive);
+  return all.map((workshop) => ({ params: { slug: workshop.id }, props: { workshop } }));
+}
+
+interface Props {
+  workshop: CollectionEntry<'workshops'>;
+}
+const { workshop } = Astro.props;
+const w = workshop.data;
+const { Content } = await render(workshop);
+const hosts = (await getEntries(w.hosts)).filter(Boolean);
+const isPast = wallDay(w.end ?? w.start) < new Date().toISOString().slice(0, 10);
+
+// "Add to calendar": a floating-time .ics (no time zone), so it lands at the poster time in the
+// visitor's own calendar, which is right for anyone attending in person.
+const icsTime = (d: Date) => d.toISOString().replace(/[-:]/g, '').slice(0, 15);
+const end = w.end ?? new Date(w.start.valueOf() + 2 * 3600e3);
+const icsEsc = (s: string) => s.replace(/[\\;,]/g, (c) => '\\' + c).replace(/\n/g, '\\n');
+const pageUrl = new URL(`/workshops/${workshop.id}/`, Astro.site).toString();
+const ics = [
+  'BEGIN:VCALENDAR',
+  'VERSION:2.0',
+  `PRODID:-//${site.name}//Workshops//EN`,
+  'BEGIN:VEVENT',
+  `UID:${workshop.id}@${new URL(Astro.site!).hostname}`,
+  `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`,
+  `DTSTART:${icsTime(w.start)}`,
+  `DTEND:${icsTime(end)}`,
+  `SUMMARY:${icsEsc(w.title)}`,
+  `DESCRIPTION:${icsEsc(`${w.summary}\n\n${pageUrl}`)}`,
+  `LOCATION:${icsEsc(w.online ? 'Online' : w.venue)}`,
+  `URL:${pageUrl}`,
+  'END:VEVENT',
+  'END:VCALENDAR',
+].join('\r\n');
+const icsHref = `data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}`;
+const hasSignup = !!w.signupUrl;
+---
+
+<BaseLayout title={w.title} description={w.summary} image={w.cover}>
+  <article class="container ws">
+    <header class="ws-hero" style={w.cover ? `--cover:url('${w.cover}')` : undefined}>
+      <div class="ws-hero-inner">
+        <a href="/workshops/" class="back">← All workshops</a>
+        <span class="eyebrow">
+          {isPast ? 'Past workshop' : 'Workshop'} · {w.level}{w.draft && ' · Draft (hidden on the live site)'}
+        </span>
+        <h1>{w.title}</h1>
+        <p class="lede">{w.summary}</p>
+      </div>
+    </header>
+
+    <div class="ws-grid">
+      <aside class="tool-panel ws-facts">
+        <dl>
+          <div><dt>When</dt><dd>{formatWall(w.start)}<br />{formatWallTime(w.start)}{w.end && `–${formatWallTime(w.end)}`}</dd></div>
+          <div><dt>Where</dt><dd>{w.online ? `Online · ${w.venue}` : w.venue}</dd></div>
+          <div><dt>Level</dt><dd>{w.level}</dd></div>
+          <div><dt>Price</dt><dd>{w.price}</dd></div>
+          {w.capacity && <div><dt>Places</dt><dd>{w.capacity}</dd></div>}
+        </dl>
+        {
+          isPast ? (
+            <p class="ws-done">This workshop has finished.{w.photos.length > 0 && ' Photos from the day are below.'}</p>
+          ) : (
+            <div class="ws-actions">
+              {hasSignup ? (
+                <a class="btn" href={w.signupUrl} rel="noopener" target="_blank">Sign up ↗</a>
+              ) : (
+                <p class="ws-soon">Sign-ups open soon.</p>
+              )}
+              <a class="btn btn-ghost" href={icsHref} download={`${workshop.id}.ics`}>Add to calendar</a>
+            </div>
+          )
+        }
+        {
+          !w.online && !isPast && (
+            <a class="ws-map" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(w.venue)}`} rel="noopener" target="_blank">
+              Open in Maps ↗
+            </a>
+          )
+        }
+      </aside>
+
+      <div class="prose ws-body">
+        <Content />
+
+        {
+          hosts.length > 0 && (
+            <section class="hosts">
+              <h2>Your {hosts.length > 1 ? 'hosts' : 'host'}</h2>
+              {hosts.map((h) => (
+                <a class="host" href={`/team/${h.id}/`}>
+                  <Avatar person={h} size={56} />
+                  <span>
+                    <strong>{h.data.name}</strong>
+                    <span class="muted">{h.data.role}</span>
+                  </span>
+                </a>
+              ))}
+            </section>
+          )
+        }
+      </div>
+    </div>
+
+    {
+      w.photos.length > 0 && (
+        <section class="photos">
+          <h2>From the day</h2>
+          <div class="photo-grid">
+            {w.photos.map((p) => (
+              <figure>
+                <img src={p.src} alt={p.caption ?? ''} loading="lazy" decoding="async" />
+                {p.caption && <figcaption>{p.caption}</figcaption>}
+              </figure>
+            ))}
+          </div>
+        </section>
+      )
+    }
+  </article>
+</BaseLayout>
+
+<style>
+  .ws-hero {
+    position: relative;
+    margin: 2rem 0 2.5rem;
+    padding: clamp(2rem, 5vw, 4rem) clamp(1.25rem, 4vw, 3rem);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    isolation: isolate;
+    min-height: 320px;
+    display: flex;
+    align-items: flex-end;
+  }
+  .ws-hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    background: var(--cover, none) center / cover;
+  }
+  .ws-hero::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(0deg, color-mix(in srgb, var(--bg) 96%, transparent) 20%, color-mix(in srgb, var(--bg) 45%, transparent));
+  }
+  :global(:root[data-theme='red']) .ws-hero::before { filter: url(#nv-red) brightness(0.6); }
+  .ws-hero h1 { margin: 0.3rem 0 0.75rem; font-size: clamp(2.2rem, 5vw, 3.8rem); }
+  .ws-hero .lede { margin: 0; max-width: 60ch; }
+  .back { display: inline-block; font-size: 0.85rem; margin-bottom: 1rem; }
+
+  .ws-grid { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 3rem; align-items: start; }
+  .ws-facts { position: sticky; top: 90px; }
+  .ws-facts dl { margin: 0 0 1.25rem; display: grid; gap: 0.9rem; }
+  .ws-facts dt { font-family: var(--font-mono); font-size: 0.66rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-muted); }
+  .ws-facts dd { margin: 0.15rem 0 0; }
+  .ws-actions { display: flex; flex-direction: column; gap: 0.6rem; }
+  .ws-actions .btn { justify-content: center; }
+  .ws-soon, .ws-done { margin: 0 0 0.5rem; color: var(--text-muted); font-size: 0.92rem; }
+  .ws-map { display: inline-block; margin-top: 0.9rem; font-size: 0.85rem; }
+  .ws-body { margin: 0; max-width: 68ch; }
+  .ws-body > :global(:first-child) { margin-top: 0; }
+
+  .hosts { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--border); }
+  .hosts h2 { margin-top: 0; font-size: 1.5rem; }
+  .host { display: flex; align-items: center; gap: 1rem; padding: 0.5rem 0; color: inherit; background: none !important; }
+  .host > span { display: flex; flex-direction: column; line-height: 1.35; }
+  .host:hover strong { color: var(--accent); }
+
+  .photos { margin-top: 4rem; }
+  .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; }
+  .photo-grid figure { margin: 0; }
+  .photo-grid img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-sm); }
+  .photo-grid figcaption { font-size: 0.82rem; color: var(--text-muted); margin-top: 0.4rem; }
+
+  @media (max-width: 860px) {
+    .ws-grid { grid-template-columns: 1fr; gap: 2rem; }
+    .ws-facts { position: static; }
+  }
+</style>
