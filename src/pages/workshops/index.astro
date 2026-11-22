@@ -1,0 +1,73 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import WorkshopCard from '@components/WorkshopCard.astro';
+import site from '@data/site.json';
+import { isLive, wallDay } from '@lib/format';
+
+const all = (await getCollection('workshops', isLive)).sort((a, b) => a.data.start.valueOf() - b.data.start.valueOf());
+// split at build time; a small script below also retires workshops that finish between rebuilds
+const today = new Date().toISOString().slice(0, 10);
+const upcoming = all.filter((w) => wallDay(w.data.end ?? w.data.start) >= today);
+const past = all.filter((w) => !upcoming.includes(w)).reverse();
+const follow = site.social[0];
+---
+
+<BaseLayout title="Workshops" description={`Stargazing and astrophotography workshops from the ${site.name} team.`}>
+  <section class="page-hero">
+    <div class="container">
+      <span class="eyebrow">Workshops</span>
+      <h1 data-scramble>Learn it <em>under the sky</em></h1>
+      <p class="lede">
+        Hands-on evenings, talks and imaging sessions with the team. Bring your questions, your gear, or neither: there's
+        always a spare pair of binoculars.
+      </p>
+    </div>
+  </section>
+
+  <section class="container">
+    <h2 class="list-title">Coming up</h2>
+    <div class="ws-list" id="upcoming">
+      {upcoming.map((w, i) => <WorkshopCard workshop={w} delay={i % 3} />)}
+    </div>
+    <div class="card empty" id="no-upcoming" hidden={upcoming.length > 0}>
+      <div class="card-body">
+        <h3>Nothing scheduled right now</h3>
+        <p>
+          New dates go up here first.
+          {follow && <>Follow us on <a href={follow.url} rel="noopener" target="_blank">{follow.label}</a> to hear when the next one opens.</>}
+        </p>
+        <p><a href="/qa/">Have a question in the meantime? Try the Q&amp;A →</a></p>
+      </div>
+    </div>
+  </section>
+
+  {
+    past.length > 0 && (
+      <section class="container past-section">
+        <h2 class="list-title">Past workshops</h2>
+        <div class="ws-list">
+          {past.map((w, i) => <WorkshopCard workshop={w} past delay={i % 3} />)}
+        </div>
+      </section>
+    )
+  }
+</BaseLayout>
+
+<script>
+  // a workshop that has finished since the last rebuild quietly leaves "Coming up"
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const cards = document.querySelectorAll<HTMLElement>('#upcoming .ws-card');
+  cards.forEach((c) => { if ((c.dataset.day ?? '') < today) c.hidden = true; });
+  if (cards.length && [...cards].every((c) => c.hidden)) document.getElementById('no-upcoming')!.hidden = false;
+</script>
+
+<style>
+  .list-title { font-size: clamp(1.5rem, 2.6vw, 2.1rem); margin: 0 0 1.25rem; }
+  .ws-list { display: grid; gap: 1rem; }
+  .empty h3 { margin-top: 0; }
+  .empty p { color: var(--text-muted); }
+  .empty[hidden] { display: none; }
+  .past-section { margin-top: 4rem; }
+</style>
