@@ -1,0 +1,193 @@
+---
+import { getCollection, getEntry, render } from 'astro:content';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import Avatar from '@components/Avatar.astro';
+import site from '@data/site.json';
+import { isLive, qaCategories, formatDate } from '@lib/format';
+
+const entries = (await getCollection('qa', isLive)).sort((a, b) => a.data.order - b.data.order || a.data.question.localeCompare(b.data.question));
+const items = await Promise.all(
+  entries.map(async (e) => ({
+    e,
+    Content: (await render(e)).Content,
+    by: e.data.answeredBy ? await getEntry(e.data.answeredBy) : undefined,
+  })),
+);
+const groups = qaCategories.map((c) => ({ c, items: items.filter((i) => i.e.data.category === c) })).filter((g) => g.items.length);
+const slug = (s: string) => s.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+const email = site.contact?.email;
+const ask = email
+  ? { href: `mailto:${email}?subject=${encodeURIComponent(`Question for ${site.name}`)}`, label: 'Email us your question' }
+  : site.social[0]
+    ? { href: site.social[0].url, label: `Ask us on ${site.social[0].label} ↗` }
+    : null;
+
+// Structured data so search engines can show answers directly (plain text, Markdown stripped)
+const plain = (md = '') =>
+  md
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/[*_`#>]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: entries.map((e) => ({ '@type': 'Question', name: e.data.question, acceptedAnswer: { '@type': 'Answer', text: plain(e.body) } })),
+};
+---
+
+<BaseLayout title="Q&A" description={`Answers to the questions people ask us most about stargazing, telescopes and astrophotography.`}>
+  <script type="application/ld+json" set:html={JSON.stringify(faqLd)} />
+
+  <section class="page-hero">
+    <div class="container">
+      <span class="eyebrow">Questions &amp; answers</span>
+      <h1 data-scramble>Ask the <em>Zenithward</em> team</h1>
+      <p class="lede">The questions we hear most at workshops and in our messages, answered properly.</p>
+    </div>
+  </section>
+
+  <section class="container qa">
+    <div class="toolbar">
+      <div class="filters" role="group" aria-label="Filter by topic">
+        <button class="tag filter is-active" type="button" data-cat="">All</button>
+        {groups.map((g) => <button class="tag filter" type="button" data-cat={slug(g.c)}>{g.c}</button>)}
+      </div>
+      <label class="search">
+        <span class="sr-only">Search questions</span>
+        <input id="qa-search" type="search" placeholder="Search questions…" autocomplete="off" />
+      </label>
+    </div>
+
+    {
+      groups.map((g) => (
+        <section class="qa-group" data-cat={slug(g.c)}>
+          <h2>{g.c}</h2>
+          {g.items.map(({ e, Content, by }) => (
+            <details class="qa-item" id={e.id} data-text={`${e.data.question} ${plain(e.body)}`.toLowerCase()}>
+              <summary>
+                <span class="q">{e.data.question}</span>
+                {e.data.draft && <span class="tag">Draft</span>}
+                <span class="chev" aria-hidden="true" />
+              </summary>
+              <div class="answer prose">
+                <Content />
+                <p class="answer-meta">
+                  {by && (
+                    <a class="by" href={`/team/${by.id}/`}>
+                      <Avatar person={by} size={26} />
+                      Answered by {by.data.name}
+                    </a>
+                  )}
+                  {e.data.date && <span>{formatDate(e.data.date)}</span>}
+                  <a class="permalink" href={`#${e.id}`}>Link to this answer</a>
+                </p>
+              </div>
+            </details>
+          ))}
+        </section>
+      ))
+    }
+    <p class="empty muted" id="qa-empty" hidden>No questions match that yet. Ask us below and we'll add it.</p>
+
+    <aside class="card ask">
+      <div class="card-body">
+        <h2>Didn't find your question?</h2>
+        <p>Send it over. The good ones end up here, answered by whoever on the team knows it best.</p>
+        {ask && <a class="btn" href={ask.href} rel="noopener">{ask.label}</a>}
+      </div>
+    </aside>
+  </section>
+</BaseLayout>
+
+<script>
+  const groups = [...document.querySelectorAll<HTMLElement>('.qa-group')];
+  const btns = document.querySelectorAll<HTMLButtonElement>('.qa .filter');
+  const search = document.getElementById('qa-search') as HTMLInputElement;
+  const empty = document.getElementById('qa-empty')!;
+  let cat = '';
+
+  function apply() {
+    const q = search.value.trim().toLowerCase();
+    let shown = 0;
+    groups.forEach((g) => {
+      const inCat = !cat || g.dataset.cat === cat;
+      let any = false;
+      g.querySelectorAll<HTMLDetailsElement>('.qa-item').forEach((d) => {
+        const ok = inCat && (!q || (d.dataset.text ?? '').includes(q));
+        d.hidden = !ok;
+        if (ok) { any = true; shown++; }
+        // open matches while searching, so the answer is right there
+        if (q && ok) d.open = true;
+      });
+      g.hidden = !any;
+    });
+    empty.hidden = shown > 0;
+  }
+  btns.forEach((b) =>
+    b.addEventListener('click', () => {
+      cat = b.dataset.cat ?? '';
+      btns.forEach((x) => x.classList.toggle('is-active', x === b));
+      apply();
+    }),
+  );
+  search.addEventListener('input', apply);
+
+  // a shared link (/qa/#question-id) opens that answer
+  const openHash = () => {
+    const d = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    if (d instanceof HTMLDetailsElement) {
+      d.open = true;
+      d.scrollIntoView({ block: 'start' });
+    }
+  };
+  addEventListener('hashchange', openHash);
+  openHash();
+</script>
+
+<style>
+  .toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; padding-bottom: 1.25rem; margin-bottom: 1rem; border-bottom: 1px solid var(--border); }
+  .filters { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .filter { background: transparent; cursor: pointer; font-size: 0.8rem; }
+  .filter.is-active, .filter:hover { border-color: var(--accent); color: var(--accent); }
+  .search input {
+    width: min(280px, 80vw);
+    padding: 0.5rem 0.95rem;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text);
+    font-size: 0.85rem;
+  }
+  .search input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+
+  /* readable column, aligned with the page heading rather than centred */
+  .qa > * { max-width: 900px; }
+  .qa-group { margin-top: 2.5rem; }
+  .qa-group[hidden], .qa-item[hidden] { display: none; }
+  .qa-group h2 { font-size: 1.1rem; font-family: var(--font-mono); font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); margin: 0 0 0.5rem; }
+  .qa-item { border-bottom: 1px solid var(--border); scroll-margin-top: 90px; }
+  .qa-item summary {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.15rem 0.25rem;
+    cursor: pointer;
+    list-style: none;
+  }
+  .qa-item summary::-webkit-details-marker { display: none; }
+  .q { flex: 1; font-family: var(--font-display); font-size: clamp(1.15rem, 2vw, 1.4rem); line-height: 1.3; }
+  .qa-item summary:hover .q { color: var(--accent); }
+  .chev { width: 10px; height: 10px; border-right: 1.5px solid var(--text-muted); border-bottom: 1.5px solid var(--text-muted); transform: rotate(45deg); transition: transform 0.25s; margin-right: 0.4rem; flex: none; }
+  .qa-item[open] .chev { transform: rotate(-135deg); }
+  .answer { margin: 0; padding: 0 0.25rem 1.5rem; max-width: 70ch; }
+  .answer > :global(:first-child) { margin-top: 0; }
+  .answer-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; font-size: 0.82rem; color: var(--text-muted); margin: 1rem 0 0; }
+  .by { display: inline-flex !important; align-items: center; gap: 0.5rem; color: var(--text) !important; background: none !important; }
+  .permalink { color: var(--text-muted) !important; }
+  .empty { padding: 2rem 0; text-align: center; }
+  .ask { margin-top: 3.5rem; }
+  .ask h2 { margin: 0 0 0.5rem; font-size: 1.6rem; }
+  .ask p { margin: 0 0 1.25rem !important; }
+</style>
