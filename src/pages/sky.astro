@@ -1,0 +1,319 @@
+---
+import BaseLayout from '@layouts/BaseLayout.astro';
+import Icon from '@components/Icon.astro';
+---
+
+<BaseLayout title="Sky View" description="Point your phone at the sky to identify stars, planets and deep-sky objects, or look around a live chart of the sky above your location.">
+  <section class="sv" id="sv" tabindex="0" aria-label="Interactive sky view">
+    <video id="sv-video" playsinline muted hidden></video>
+    <canvas id="sv-canvas" aria-label="Sky chart. Drag to look around, scroll or pinch to zoom, tap an object for details."></canvas>
+    <div class="sv-vignette" aria-hidden="true"></div>
+
+    <!-- top bar -->
+    <div class="sv-top">
+      <div class="sv-chip glass">
+        <Icon name="pin" size={15} />
+        <span class="sv-where" id="sv-where">…</span>
+        <a href="/atlas/" title="Change your observing position">Change</a>
+      </div>
+      <div class="sv-toolbar glass" role="toolbar" aria-label="Sky view controls">
+        <button type="button" class="sv-tool" data-act="find" title="Find an object"><Icon name="target" size={18} /><span>Find</span></button>
+        <button type="button" class="sv-tool" data-act="point" aria-pressed="false" title="Follow the phone's orientation"><Icon name="compass" size={18} /><span>Point</span></button>
+        <button type="button" class="sv-tool" data-act="camera" aria-pressed="false" title="Overlay the chart on the camera"><Icon name="camera" size={18} /><span>Camera</span></button>
+        <button type="button" class="sv-tool" data-act="layers" title="Display options"><Icon name="menu" size={18} /><span>Layers</span></button>
+        <button type="button" class="sv-tool sv-fs" data-act="fullscreen" title="Full screen"><Icon name="frame" size={18} /><span>Full screen</span></button>
+      </div>
+    </div>
+
+    <div class="sv-zoom glass" role="group" aria-label="Zoom">
+      <button type="button" data-act="zoom-in" aria-label="Zoom in">+</button>
+      <button type="button" data-act="zoom-out" aria-label="Zoom out">−</button>
+    </div>
+
+    <!-- panels -->
+    <div class="sv-panel glass" id="sv-find" hidden>
+      <label class="sr-only" for="sv-find-input">Search</label>
+      <div class="sv-search">
+        <Icon name="target" size={16} />
+        <input id="sv-find-input" type="search" placeholder="Moon, Jupiter, Vega, M31…" autocomplete="off" />
+      </div>
+      <ul id="sv-find-list"></ul>
+    </div>
+
+    <div class="sv-panel sv-layers glass" id="sv-layers" hidden>
+      <p class="sv-panel-title">Show</p>
+      <label><input type="checkbox" name="lines" /> <span>Constellation figures</span></label>
+      <label><input type="checkbox" name="labels" /> <span>Names</span></label>
+      <label><input type="checkbox" name="milkyway" /> <span>Milky Way</span></label>
+      <label><input type="checkbox" name="targets" /> <span>Atlas targets</span></label>
+      <label><input type="checkbox" name="grid" /> <span>Altitude / azimuth grid</span></label>
+      <label><input type="checkbox" name="ground" /> <span>Ground</span></label>
+      <button type="button" class="sv-link" data-act="reset-align">Reset compass alignment</button>
+    </div>
+
+    <div class="sv-guide glass" id="sv-guide" hidden aria-live="polite">
+      <span class="sv-guide-dot" aria-hidden="true"></span>
+      <span id="sv-guide-text"></span>
+      <button type="button" data-act="stop-find" aria-label="Stop guiding">×</button>
+    </div>
+
+    <aside class="sv-info glass" id="sv-info" hidden aria-live="polite"></aside>
+    <p class="sv-toast glass" id="sv-toast" hidden role="status"></p>
+
+    <!-- bottom dock -->
+    <div class="sv-dock glass">
+      <div class="sv-facing">
+        <svg class="sv-dial" viewBox="-20 -20 40 40" aria-hidden="true">
+          <circle r="18" class="dial-ring" />
+          <g id="sv-needle" class="dial-card">
+            <path d="M0 -15 L3 -6 L-3 -6 Z" class="dial-n" />
+            <text y="-9.5" x="0" class="dial-t" transform="translate(0 15)">N</text>
+            <circle r="1.4" class="dial-dot" cy="0" />
+            <line x1="0" y1="11" x2="0" y2="15" class="dial-tick" />
+            <line x1="11" y1="0" x2="15" y2="0" class="dial-tick" />
+            <line x1="-11" y1="0" x2="-15" y2="0" class="dial-tick" />
+          </g>
+          <path d="M0 -19.5 L2.2 -16 L-2.2 -16 Z" class="dial-mark" />
+        </svg>
+        <div class="sv-facing-text">
+          <strong id="sv-dir">…</strong>
+          <span><span id="sv-alt">…</span> · <span id="sv-fov">…</span></span>
+        </div>
+      </div>
+
+      <div class="sv-clockbox">
+        <strong class="sv-clock" id="sv-clock">--:--</strong>
+        <span class="sv-when" id="sv-when">…</span>
+      </div>
+
+      <div class="sv-transport" role="group" aria-label="Time">
+        <button type="button" class="sv-step" data-act="time" data-min="-60" title="One hour back">−1h</button>
+        <button type="button" class="sv-play" data-act="play" aria-pressed="false" aria-label="Play: run time forward" title="Play">
+          <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg>
+          <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5.5" width="3.8" height="13" rx="1" /><rect x="13.7" y="5.5" width="3.8" height="13" rx="1" /></svg>
+        </button>
+        <button type="button" class="sv-step" data-act="time" data-min="60" title="One hour forward">+1h</button>
+        <button type="button" class="sv-speed" data-act="speed" title="Playback speed (sky time per second)">10 min/s</button>
+        <button type="button" class="sv-now" data-act="time" data-min="0" title="Back to the current time">Now</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="container sv-notes prose">
+    <h2>Using Sky View</h2>
+    <ul>
+      <li><strong>On a computer:</strong> drag to look around (flick to let it glide), scroll to zoom, and click any star, planet or target for details. Arrow keys and <kbd>+</kbd>/<kbd>−</kbd> work too.</li>
+      <li><strong>On a phone:</strong> tap <em>Point</em> and hold the phone up. The chart follows where the phone is aimed. <em>Camera</em> draws the chart over the live camera image.</li>
+      <li><strong>Play:</strong> runs time forward so you can watch the sky turn. Change the speed with the button beside it; <em>Now</em> returns to the present.</li>
+      <li><strong>Find:</strong> choose an object and follow the arrows until the crosshair turns green.</li>
+      <li><strong>Align:</strong> phone compasses are often 5–20° out, and worse near metal or cars. Centre a bright star or planet you can identify, tap it, then tap <em>Align on it</em>. The correction is remembered.</li>
+      <li>Positions are computed for <a href="/atlas/">your observing position</a>, including precession and atmospheric refraction. Stars are drawn down to the naked-eye limit for the current twilight; the Milky Way appears only in a properly dark sky and fades under a bright Moon.</li>
+    </ul>
+  </section>
+</BaseLayout>
+
+<script>
+  import { initSkyView } from '../scripts/skyview';
+  initSkyView(document.getElementById('sv')!);
+</script>
+
+<style>
+  .sv {
+    --glass: color-mix(in srgb, var(--bg) 62%, transparent);
+    --glass-border: color-mix(in srgb, var(--text) 10%, transparent);
+    --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+    position: relative;
+    height: calc(100svh - 120px);
+    min-height: 540px;
+    overflow: hidden;
+    background: #04060e;
+    outline: none;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .sv:fullscreen { height: 100vh; }
+  #sv-canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; opacity: 0; transition: opacity 0.8s var(--ease); }
+  :global(.is-ready) #sv-canvas { opacity: 1; }
+  #sv-canvas:active { cursor: grabbing; }
+  :global(.is-sensing) #sv-canvas { cursor: crosshair; }
+  #sv-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  #sv-video[hidden] { display: none; }
+  .sv-vignette { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 120% 90% at 50% 45%, transparent 55%, rgba(2, 3, 8, 0.55)); }
+  :global(.is-camera) .sv-vignette { opacity: 0.4; }
+
+  /* glass surfaces */
+  .glass {
+    background: var(--glass);
+    backdrop-filter: blur(16px) saturate(140%);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
+    border: 1px solid var(--glass-border);
+    box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.6), inset 0 1px 0 color-mix(in srgb, var(--text) 6%, transparent);
+  }
+  @keyframes sv-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+  @keyframes sv-in-c { from { opacity: 0; transform: translate(-50%, 8px) scale(0.98); } }
+  .sv-panel:not([hidden]), .sv-info:not([hidden]) { animation: sv-in 0.28s var(--ease); }
+  .sv-guide:not([hidden]), .sv-toast:not([hidden]) { animation: sv-in-c 0.28s var(--ease); }
+
+  button { -webkit-tap-highlight-color: transparent; }
+
+  /* top */
+  .sv-top { position: absolute; inset: 14px 14px auto; display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; pointer-events: none; z-index: 2; }
+  .sv-top > * { pointer-events: auto; }
+  .sv-chip { display: inline-flex; align-items: center; gap: 0.5rem; height: 40px; padding: 0 0.9rem; border-radius: 999px; font-size: 0.78rem; color: var(--text-muted); white-space: nowrap; }
+  .sv-chip :global(.icon) { color: var(--accent); flex: none; }
+  .sv-where { font-family: var(--font-mono); color: var(--text); font-size: 0.76rem; overflow: hidden; text-overflow: ellipsis; }
+  .sv-chip a { color: var(--text-muted); border-left: 1px solid var(--glass-border); padding-left: 0.6rem; text-decoration: none; transition: color 0.2s; }
+  .sv-chip a:hover { color: var(--accent); }
+  .sv-toolbar { display: flex; padding: 4px; gap: 2px; border-radius: 999px; }
+  .sv-tool {
+    display: inline-flex; align-items: center; gap: 0.45rem;
+    height: 38px; padding: 0 0.95rem; border-radius: 999px; border: 0;
+    background: transparent; color: var(--text); font: inherit; font-size: 0.82rem; cursor: pointer;
+    transition: background 0.25s var(--ease), color 0.25s var(--ease), transform 0.15s;
+  }
+  .sv-tool :global(.icon) { opacity: 0.85; }
+  .sv-tool:hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
+  .sv-tool:active { transform: scale(0.96); }
+  .sv-tool[aria-pressed='true'] { background: var(--accent); color: var(--bg); box-shadow: 0 0 18px -4px var(--accent); }
+  .sv-tool[aria-pressed='true'] :global(.icon) { opacity: 1; }
+
+  .sv-zoom { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; border-radius: 999px; overflow: hidden; z-index: 2; }
+  .sv-zoom button { width: 40px; height: 40px; border: 0; background: none; color: var(--text); font-size: 1.15rem; cursor: pointer; transition: background 0.2s; }
+  .sv-zoom button:hover { background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--accent); }
+  .sv-zoom button + button { border-top: 1px solid var(--glass-border); }
+
+  /* panels */
+  .sv-panel { position: absolute; top: 66px; right: 14px; width: min(360px, calc(100% - 28px)); max-height: calc(100% - 190px); overflow: auto; padding: 0.7rem; border-radius: 18px; z-index: 4; scrollbar-width: thin; }
+  .sv-panel[hidden] { display: none; }
+  .sv-search { display: flex; align-items: center; gap: 0.5rem; padding: 0 0.85rem; border-radius: 12px; background: color-mix(in srgb, var(--text) 6%, transparent); color: var(--text-muted); }
+  .sv-search:focus-within { box-shadow: 0 0 0 2px var(--accent-glow); color: var(--accent); }
+  #sv-find-input { flex: 1; min-width: 0; height: 42px; border: 0; background: none; color: var(--text); font: inherit; font-size: 0.92rem; outline: none; }
+  #sv-find-list { list-style: none; margin: 0.4rem 0 0; padding: 0; }
+  #sv-find-list :global(button) { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.6rem 0.65rem; border: 0; border-radius: 10px; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: background 0.18s; }
+  #sv-find-list :global(button:hover) { background: color-mix(in srgb, var(--text) 7%, transparent); }
+  #sv-find-list :global(span) { display: flex; flex-direction: column; gap: 0.1rem; }
+  #sv-find-list :global(strong) { font-weight: 600; font-size: 0.92rem; }
+  #sv-find-list :global(small) { color: var(--text-muted); font-size: 0.74rem; }
+  #sv-find-list :global(em) { font-style: normal; font-family: var(--font-mono); font-size: 0.7rem; color: var(--text-muted); white-space: nowrap; padding: 0.2rem 0.5rem; border-radius: 999px; background: color-mix(in srgb, var(--text) 5%, transparent); }
+  #sv-find-list :global(em.up) { color: var(--success, #6ee7b7); background: color-mix(in srgb, var(--success, #6ee7b7) 12%, transparent); }
+  #sv-find-list :global(.sv-empty) { padding: 0.9rem 0.65rem; color: var(--text-muted); font-size: 0.85rem; }
+  .sv-layers { display: flex; flex-direction: column; gap: 0.15rem; width: min(290px, calc(100% - 28px)); }
+  .sv-panel-title { margin: 0.2rem 0.5rem 0.4rem; font-family: var(--font-mono); font-size: 0.65rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-muted); }
+  .sv-layers label { display: flex; gap: 0.7rem; align-items: center; padding: 0.5rem; border-radius: 10px; cursor: pointer; font-size: 0.88rem; transition: background 0.18s; }
+  .sv-layers label:hover { background: color-mix(in srgb, var(--text) 6%, transparent); }
+  /* switch-style checkboxes */
+  .sv-layers input { appearance: none; -webkit-appearance: none; flex: none; width: 34px; height: 20px; border-radius: 999px; background: color-mix(in srgb, var(--text) 16%, transparent); position: relative; cursor: pointer; transition: background 0.25s var(--ease); margin: 0; }
+  .sv-layers input::after { content: ''; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: var(--text); transition: transform 0.25s var(--ease); }
+  .sv-layers input:checked { background: var(--accent); }
+  .sv-layers input:checked::after { transform: translateX(14px); background: var(--bg); }
+  .sv-link { margin: 0.4rem 0.5rem 0.2rem; padding: 0; border: 0; background: none; color: var(--text-muted); font: inherit; font-size: 0.8rem; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .sv-link:hover { color: var(--accent); }
+
+  .sv-guide { position: absolute; top: 66px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 0.65rem; padding: 0.4rem 0.4rem 0.4rem 0.95rem; border-radius: 999px; font-size: 0.9rem; max-width: calc(100% - 28px); z-index: 3; transition: border-color 0.3s, color 0.3s; }
+  .sv-guide[hidden] { display: none; }
+  .sv-guide-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none; animation: pulse-dot 1.6s ease-in-out infinite; }
+  @keyframes pulse-dot { 50% { opacity: 0.35; transform: scale(0.75); } }
+  .sv-guide.on-target { border-color: color-mix(in srgb, var(--success, #6ee7b7) 60%, transparent); color: var(--success, #6ee7b7); }
+  .sv-guide.on-target .sv-guide-dot { background: var(--success, #6ee7b7); animation: none; }
+  .sv-guide button { width: 30px; height: 30px; flex: none; border-radius: 50%; border: 0; background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text-muted); font-size: 1.05rem; cursor: pointer; }
+
+  .sv-info { position: absolute; left: 14px; bottom: 98px; width: min(370px, calc(100% - 28px)); padding: 1.1rem 1.2rem 1.15rem; border-radius: 20px; z-index: 4; }
+  .sv-info[hidden] { display: none; }
+  .sv-info :global(.sv-kicker) { margin: 0; font-family: var(--font-mono); font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+  .sv-info :global(h2) { margin: 0.2rem 0 0.8rem; font-size: 1.6rem; line-height: 1.1; }
+  .sv-info :global(dl) { display: grid; grid-template-columns: 1fr 1fr; gap: 0.65rem 1rem; margin: 0; padding: 0.8rem 0 0; border-top: 1px solid var(--glass-border); }
+  .sv-info :global(dt) { font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); }
+  .sv-info :global(dd) { margin: 0.15rem 0 0; font-size: 0.92rem; font-variant-numeric: tabular-nums; }
+  .sv-info :global(.sv-rs) { margin: 0.8rem 0 0; font-size: 0.85rem; color: var(--text-muted); }
+  .sv-info :global(.sv-warn) { margin: 0 0 0.7rem; font-size: 0.82rem; color: var(--warning, #fbbf24); }
+  .sv-info :global(.sv-info-actions) { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+  .sv-info :global(.sv-info-actions .btn) { padding: 0.5rem 1rem; font-size: 0.85rem; }
+  .sv-info :global(.sv-x) { position: absolute; top: 0.6rem; right: 0.6rem; width: 32px; height: 32px; border-radius: 50%; border: 0; background: color-mix(in srgb, var(--text) 7%, transparent); color: var(--text-muted); font-size: 1.15rem; cursor: pointer; transition: background 0.2s, color 0.2s; }
+  .sv-info :global(.sv-x:hover) { color: var(--text); background: color-mix(in srgb, var(--text) 14%, transparent); }
+
+  .sv-toast { position: absolute; left: 50%; bottom: 98px; transform: translateX(-50%); margin: 0; padding: 0.65rem 1.1rem; border-radius: 14px; font-size: 0.85rem; max-width: min(520px, calc(100% - 28px)); text-align: center; z-index: 5; }
+  .sv-toast[hidden] { display: none; }
+
+  /* bottom dock */
+  .sv-dock {
+    position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%);
+    width: min(940px, calc(100% - 28px));
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1rem;
+    padding: 0.55rem 0.6rem 0.55rem 0.8rem; border-radius: 22px; z-index: 2;
+  }
+  .sv-facing { display: flex; align-items: center; gap: 0.7rem; min-width: 0; }
+  .sv-dial { width: 40px; height: 40px; flex: none; overflow: visible; }
+  .dial-ring { fill: color-mix(in srgb, var(--text) 5%, transparent); stroke: var(--glass-border); stroke-width: 1; }
+  .dial-n { fill: var(--accent); }
+  .dial-t { display: none; }
+  .dial-dot { fill: var(--text-muted); }
+  .dial-tick { stroke: var(--text-muted); stroke-width: 1; opacity: 0.6; }
+  .dial-mark { fill: var(--text); }
+  .sv-facing-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+  .sv-facing-text strong { font-size: 0.95rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .sv-facing-text > span { font-size: 0.74rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .sv-clockbox { display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
+  .sv-clock { font-family: var(--font-cyber); font-size: 1.55rem; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: 0.01em; }
+  :global(.is-playing) .sv-clock { color: var(--accent); }
+  .sv-when { font-size: 0.72rem; color: var(--text-muted); white-space: nowrap; margin-top: 0.15rem; }
+
+  .sv-transport { display: flex; align-items: center; justify-content: flex-end; gap: 0.3rem; }
+  .sv-transport button { border: 0; font: inherit; cursor: pointer; transition: background 0.2s var(--ease), color 0.2s, transform 0.15s; }
+  .sv-transport button:active { transform: scale(0.94); }
+  .sv-step, .sv-now { height: 36px; padding: 0 0.7rem; border-radius: 999px; background: none; color: var(--text); font-size: 0.8rem !important; font-variant-numeric: tabular-nums; }
+  .sv-step:hover, .sv-now:hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
+  .sv-now { color: var(--text-muted); }
+  .sv-play {
+    width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--accent); color: var(--bg);
+    box-shadow: 0 0 0 0 var(--accent-glow), 0 6px 18px -6px var(--accent);
+  }
+  .sv-play svg { width: 22px; height: 22px; fill: currentColor; grid-area: 1 / 1; transition: opacity 0.2s, transform 0.25s var(--ease); }
+  .sv-play .i-pause { opacity: 0; transform: scale(0.6); }
+  .sv-play[aria-pressed='true'] .i-play { opacity: 0; transform: scale(0.6); }
+  .sv-play[aria-pressed='true'] .i-pause { opacity: 1; transform: none; }
+  .sv-play[aria-pressed='true'] { animation: ring 2.2s ease-out infinite; }
+  @keyframes ring { 0% { box-shadow: 0 0 0 0 var(--accent-glow), 0 6px 18px -6px var(--accent); } 70%, 100% { box-shadow: 0 0 0 12px transparent, 0 6px 18px -6px var(--accent); } }
+  .sv-speed { white-space: nowrap; height: 30px; padding: 0 0.65rem; border-radius: 999px; background: color-mix(in srgb, var(--text) 7%, transparent); color: var(--text-muted); font-family: var(--font-mono) !important; font-size: 0.7rem !important; min-width: 4.6rem; }
+  .sv-speed:hover { color: var(--accent); }
+
+  .sv-notes { margin-top: 2.5rem; max-width: var(--maxw-prose); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sv-panel:not([hidden]), .sv-info:not([hidden]), .sv-guide:not([hidden]), .sv-toast:not([hidden]) { animation: none; }
+    .sv-play[aria-pressed='true'], .sv-guide-dot { animation: none; }
+  }
+
+  @media (max-width: 860px) {
+    .sv-dock { grid-template-columns: 1fr auto; grid-template-areas: 'clock transport' 'facing facing'; row-gap: 0.4rem; }
+    .sv-clockbox { grid-area: clock; align-items: flex-start; }
+    .sv-transport { grid-area: transport; }
+    .sv-facing { grid-area: facing; border-top: 1px solid var(--glass-border); padding-top: 0.45rem; }
+    .sv-dial { width: 30px; height: 30px; }
+    .sv-info, .sv-toast { bottom: 150px; }
+    .sv-zoom { display: none; }
+  }
+  @media (max-width: 640px) {
+    .sv { height: calc(100svh - 110px); }
+    .sv-top { flex-direction: column; align-items: stretch; gap: 0.5rem; inset: 10px 10px auto; }
+    .sv-chip { height: 34px; align-self: flex-start; max-width: 100%; }
+    .sv-toolbar { justify-content: space-between; }
+    .sv-tool { flex: 1; flex-direction: column; justify-content: center; gap: 0.1rem; height: 50px; padding: 0 0.2rem; border-radius: 16px; font-size: 0.66rem; }
+    .sv-toolbar { border-radius: 20px; }
+    .sv-fs { display: none; }
+    .sv-panel, .sv-guide { top: 112px; }
+    .sv-panel { right: 10px; max-height: calc(100% - 270px); }
+    .sv-dock { left: 10px; right: 10px; width: auto; transform: none; bottom: 10px; padding: 0.5rem 0.5rem 0.5rem 0.75rem; }
+    .sv-dock { grid-template-columns: auto 1fr; grid-template-areas: 'clock facing' 'transport transport'; column-gap: 0.75rem; }
+    .sv-facing { border-top: 0; padding-top: 0; justify-content: flex-end; text-align: right; }
+    .sv-facing-text { align-items: flex-end; }
+    .sv-transport { justify-content: space-between; border-top: 1px solid var(--glass-border); padding-top: 0.45rem; }
+    .sv-clock { font-size: 1.3rem; }
+    .sv-step { padding: 0 0.55rem; }
+    .sv-play { width: 44px; height: 44px; }
+    .sv-speed { min-width: 0; }
+    .sv-info { left: 10px; bottom: 146px; }
+  }
+</style>
