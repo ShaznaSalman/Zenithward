@@ -1,0 +1,231 @@
+# yaml-language-server: $schema=https://unpkg.com/@sveltia/cms/schema/sveltia-cms.json
+#
+# Admin for Zenithward (Sveltia CMS). Open /admin/ on the site.
+#   Locally: run `npm run dev`, open http://localhost:4321/admin/ in Chrome or Edge,
+#            click "Work with Local Repository" and pick this project folder.
+#   Online:  team members sign in with GitHub (see README, "Admin & team editing").
+# Fields here mirror the schemas in src/content.config.ts. Change both together.
+
+backend:
+  name: github
+  # TODO: your GitHub "owner/repository" once the project is on GitHub
+  repo: your-github-username/astro-site
+  branch: main
+
+# Uploaded photos go here and are served from /images/uploads/...
+media_folder: public/images/uploads
+public_folder: /images/uploads
+
+collections:
+  # ---------------------------------------------------------------- Workshops
+  - name: workshops
+    label: Workshops
+    label_singular: Workshop
+    description: Workshops, talks and observing sessions. Times are local to the venue.
+    folder: src/content/workshops
+    create: true
+    identifier_field: title
+    summary: '{{title}} · {{start}}'
+    sortable_fields: [start, title]
+    fields:
+      - { name: title, label: Title, widget: string }
+      - { name: summary, label: Short summary, widget: text, hint: One or two sentences for the cards. }
+      - { name: start, label: Starts, widget: datetime, type: datetime-local, hint: Local time at the venue. }
+      - { name: end, label: Ends, widget: datetime, type: datetime-local, required: false }
+      - { name: venue, label: Venue, widget: string, hint: 'Address, or the platform for online sessions (e.g. "Zoom").' }
+      - { name: online, label: Online, widget: boolean, default: false }
+      - name: level
+        label: Level
+        widget: select
+        options: ['All levels', 'Beginner', 'Intermediate', 'Advanced']
+        default: All levels
+      - { name: price, label: Price, widget: string, default: Free }
+      - { name: capacity, label: Places, widget: number, value_type: int, required: false }
+      - { name: signupUrl, label: Sign-up link, widget: string, required: false, hint: 'Google Form, Eventbrite, Meetup… Leave empty until sign-ups open.' }
+      - { name: cover, label: Cover image, widget: image, required: false }
+      - name: hosts
+        label: Hosts
+        widget: relation
+        collection: team
+        value_field: '{{slug}}'
+        display_fields: [name]
+        search_fields: [name, role]
+        multiple: true
+        required: false
+      - name: photos
+        label: Photos from the day
+        label_singular: Photo
+        widget: list
+        required: false
+        fields:
+          - { name: src, label: Photo, widget: image }
+          - { name: caption, label: Caption, widget: string, required: false }
+      - { name: draft, label: Draft (hide on the live site), widget: boolean, default: false }
+      - { name: body, label: Details, widget: markdown, hint: 'What you will do, what to bring, what happens if it is cloudy.' }
+
+  # ---------------------------------------------------------------- Q&A
+  - name: qa
+    label: Q&A
+    label_singular: Question
+    description: The question is the title; the body is the answer.
+    folder: src/content/qa
+    create: true
+    identifier_field: question
+    summary: '{{question}}'
+    sortable_fields: [order, question]
+    fields:
+      - { name: question, label: Question, widget: string }
+      - name: category
+        label: Topic
+        widget: select
+        # keep in sync with qaCategories in src/lib/format.ts
+        options: ['Getting started', 'Telescopes & gear', 'Astrophotography', 'Processing', 'Observing', 'Workshops']
+      - name: answeredBy
+        label: Answered by
+        widget: relation
+        collection: team
+        value_field: '{{slug}}'
+        display_fields: [name]
+        search_fields: [name]
+        required: false
+      - { name: date, label: Answered on, widget: datetime, type: date, required: false }
+      - { name: order, label: Sort order, widget: number, value_type: int, default: 100, hint: Lower numbers show first. }
+      - { name: draft, label: Draft (hide on the live site), widget: boolean, default: false }
+      - { name: body, label: Answer, widget: markdown }
+
+  # ---------------------------------------------------------------- Team
+  - name: team
+    label: Team
+    label_singular: Team member
+    folder: src/content/team
+    create: true
+    identifier_field: name
+    summary: '{{name}} · {{role}}'
+    fields:
+      - { name: name, label: Name, widget: string }
+      - { name: role, label: Role, widget: string, hint: 'e.g. "Workshop host · planetary imager"' }
+      - { name: avatar, label: Photo, widget: image, required: false }
+      - { name: location, label: Location, widget: string, required: false }
+      - { name: bio, label: Short bio, widget: text, hint: One or two sentences for cards and bylines. }
+      - { name: gear, label: Gear, widget: list, required: false, hint: One item per line. }
+      - name: links
+        label: Links
+        label_singular: Link
+        widget: list
+        required: false
+        fields:
+          - { name: label, label: Label, widget: string }
+          - { name: url, label: URL, widget: string }
+      - { name: order, label: Sort order, widget: number, value_type: int, default: 100 }
+      - { name: draft, label: Draft (hide on the live site), widget: boolean, default: false }
+      - { name: body, label: Full profile, widget: markdown }
+
+  # ---------------------------------------------------------------- Blog
+  - name: blog
+    label: Blog / findings
+    label_singular: Post
+    description: Observing logs, imaging sessions, gear notes. (Posts written as .mdx files are edited in code instead.)
+    folder: src/content/blog
+    extension: md
+    create: true
+    identifier_field: title
+    summary: '{{title}} · {{pubDate}}'
+    sortable_fields: [pubDate, title]
+    fields:
+      - { name: title, label: Title, widget: string }
+      - { name: description, label: Description, widget: text }
+      - { name: pubDate, label: Published, widget: datetime, type: date, default: '{{now}}' }
+      - name: author
+        label: Author
+        widget: relation
+        collection: team
+        value_field: '{{slug}}'
+        display_fields: [name]
+        search_fields: [name]
+        required: false
+      - { name: cover, label: Cover image, widget: image, required: false }
+      - name: category
+        label: Category
+        widget: select
+        options:
+          - { label: Observing log, value: observing-log }
+          - { label: Imaging session, value: imaging }
+          - { label: Gear, value: gear }
+          - { label: Guide, value: guide }
+        default: guide
+      - { name: tags, label: Tags, widget: list, required: false }
+      - { name: featured, label: Feature on the blog page, widget: boolean, default: false }
+      - name: log
+        label: Observing details (optional)
+        widget: object
+        required: false
+        collapsed: true
+        fields:
+          - { name: observed, label: Night observed, widget: datetime, type: date, required: false }
+          - { name: target, label: Target, widget: string, required: false }
+          - { name: location, label: Location, widget: string, required: false }
+          - { name: bortle, label: Bortle class (1–9), widget: number, value_type: int, min: 1, max: 9, required: false }
+          - { name: seeing, label: Seeing, widget: string, required: false }
+          - { name: equipment, label: Equipment, widget: string, required: false }
+      - { name: draft, label: Draft (hide on the live site), widget: boolean, default: false }
+      - { name: body, label: Post, widget: markdown }
+
+  # ---------------------------------------------------------------- Gallery
+  - name: gallery
+    label: Gallery
+    label_singular: Photo
+    folder: src/content/gallery
+    create: true
+    identifier_field: title
+    summary: '{{title}} · {{target}}'
+    sortable_fields: [order, title, date]
+    fields:
+      - { name: title, label: Title, widget: string }
+      - { name: description, label: Description, widget: text }
+      - { name: image, label: Photo, widget: image }
+      - { name: target, label: Target, widget: string, hint: 'e.g. "M42 / M43"' }
+      - name: category
+        label: Category
+        widget: select
+        options:
+          - { label: Deep sky, value: deep-sky }
+          - { label: Planetary, value: planetary }
+          - { label: Lunar, value: lunar }
+          - { label: Solar, value: solar }
+          - { label: Milky Way, value: milky-way }
+          - { label: Nightscape, value: nightscape }
+      - name: photographer
+        label: Photographer
+        widget: relation
+        collection: team
+        value_field: '{{slug}}'
+        display_fields: [name]
+        search_fields: [name]
+        required: false
+      - { name: date, label: Date taken, widget: datetime, type: date, required: false }
+      - { name: location, label: Location, widget: string, required: false }
+      - { name: bortle, label: Bortle class (1–9), widget: number, value_type: int, min: 1, max: 9, required: false }
+      - { name: featured, label: Feature on the home page, widget: boolean, default: false }
+      - { name: order, label: Sort order, widget: number, value_type: int, default: 100 }
+      - name: equipment
+        label: Equipment
+        widget: object
+        collapsed: true
+        required: false
+        fields:
+          - { name: telescope, label: Telescope / lens, widget: string, required: false }
+          - { name: camera, label: Camera, widget: string, required: false }
+          - { name: mount, label: Mount, widget: string, required: false }
+          - { name: filters, label: Filters, widget: string, required: false }
+      - name: acquisition
+        label: Acquisition
+        widget: object
+        collapsed: true
+        required: false
+        fields:
+          - { name: totalIntegration, label: Total integration, widget: string, required: false }
+          - { name: subExposure, label: Sub-exposure, widget: string, required: false }
+          - { name: frames, label: Frames, widget: number, value_type: int, required: false }
+          - { name: isoOrGain, label: ISO / gain, widget: string, required: false }
+      - { name: processing, label: Processing steps, widget: list, required: false }
+      - { name: body, label: Notes, widget: markdown, required: false }
