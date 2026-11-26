@@ -1,0 +1,179 @@
+---
+import BaseLayout from '@layouts/BaseLayout.astro';
+import Icon from '@components/Icon.astro';
+import { skyEvents } from '@lib/events';
+import { formatDate } from '@lib/format';
+
+// Built into the HTML as a fallback; the browser recalculates everything live for your location.
+const fallback = skyEvents(new Date(), 365);
+const byMonth = new Map<string, typeof fallback>();
+for (const e of fallback) {
+  const k = e.time.toLocaleDateString('en', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  byMonth.set(k, [...(byMonth.get(k) ?? []), e]);
+}
+---
+
+<BaseLayout title="Sky calendar" description="Meteor showers, eclipses, full and new Moons, planet oppositions and more for the next twelve months, with visibility from your location and reminders.">
+  <section class="page-hero">
+    <div class="container">
+      <span class="eyebrow">Sky calendar</span>
+      <h1 data-scramble>What's coming <em>up</em></h1>
+      <p class="lede">
+        The next twelve months of the sky: meteor showers, eclipses, the Moon's phases, planets at their best and the seasons, all calculated
+        rather than copied from a list. Each one says how well you'll see it from <a href="/atlas/" data-place>your location</a>. Tap the bell to be reminded.
+      </p>
+    </div>
+  </section>
+
+  <section class="container cal">
+    <div class="cal-bar">
+      <div class="filters" role="group" aria-label="Show">
+        <button class="tag filter is-active" type="button" data-filter="">All</button>
+        <button class="tag filter" type="button" data-filter="visible">Visible from here</button>
+        <button class="tag filter" type="button" data-filter="meteor">Meteor showers</button>
+        <button class="tag filter" type="button" data-filter="eclipse">Eclipses</button>
+        <button class="tag filter" type="button" data-filter="moon">Moon</button>
+        <button class="tag filter" type="button" data-filter="planet">Planets</button>
+        <button class="tag filter" type="button" data-filter="season">Seasons</button>
+        <button class="tag filter" type="button" data-filter="mine">My reminders</button>
+      </div>
+    </div>
+
+    <div class="cal-months" id="cal-months" aria-live="polite">
+      {
+        [...byMonth].map(([month, evs]) => (
+          <section class="cal-month">
+            <h2>{month}</h2>
+            <ul class="ev-list">
+              {evs.map((e) => (
+                <li class="ev" data-kind={e.kind}>
+                  <div class="ev-date" aria-hidden="true">
+                    <span class="ev-d">{e.time.getUTCDate()}</span>
+                    <span class="ev-m">{e.time.toLocaleDateString('en', { month: 'short', timeZone: 'UTC' })}</span>
+                  </div>
+                  <div class="ev-body">
+                    <p class="ev-meta"><span class="ev-when">{formatDate(e.time)}</span></p>
+                    <h3>{e.title}</h3>
+                    <p class="ev-detail">{e.detail}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))
+      }
+    </div>
+    <p class="muted cal-empty" id="cal-empty" hidden>Nothing here yet. Tap the bell on any event to set a reminder.</p>
+
+    <aside class="card subscribe">
+      <div class="card-body">
+        <h2 class="with-icon"><Icon name="calendar" size={22} /> Never miss one</h2>
+        <p>
+          <strong>Bell reminders</strong> are notifications from this browser. They arrive while the site is open, and also in the background on Chrome and Edge when the site is
+          installed as an app. For reminders that always arrive, even with the site closed, put events in your phone's calendar:
+        </p>
+        <div class="sub-actions">
+          <a class="btn" id="sub-webcal" href="/events.ics"><Icon name="calendar" size={17} /> Subscribe in my calendar</a>
+          <a class="btn btn-ghost" id="sub-download" href="/events.ics" download="sky-calendar.ics">Download all (.ics)</a>
+        </div>
+        <p class="muted small">
+          Subscribing keeps your calendar updated as the site is rebuilt, with an alert a day before and an hour before each event. Times are universal, so your calendar shows them in your own time
+          zone. Visibility notes depend on your location, so they're only on this page.
+        </p>
+        <p class="muted small" id="notif-status"></p>
+      </div>
+    </aside>
+
+    <section class="prose how">
+      <h2>Where these predictions come from</h2>
+      <ul>
+        <li><strong>Moon phases, eclipses, equinoxes, solstices and planets</strong> are computed with <a href="https://github.com/cosinekitty/astronomy" rel="noopener">Astronomy Engine</a>, a library validated against NASA JPL's ephemerides to within about one arcminute. Eclipse visibility checks whether the Sun or Moon is above your horizon at the time.</li>
+        <li><strong>Meteor showers</strong> peak when the Earth reaches the same point in its orbit each year (a fixed solar longitude). The peak positions, radiants and rates (ZHR) are from the International Meteor Organization. "Expect up to" scales the ideal rate by how high the radiant gets from your location and how much moonlight there is; real rates from town are lower, and showers can surprise either way.</li>
+        <li><strong>ISS passes</strong> are propagated from the station's latest orbital elements (CelesTrak), and are reliable a few days ahead: the station's orbit is adjusted from time to time.</li>
+      </ul>
+    </section>
+  </section>
+</BaseLayout>
+
+<script>
+  import { eventsFor, issEvent, cardHtml, enhance } from '../scripts/events-ui';
+  import { listReminders } from '../lib/reminders';
+  import { getLocation, latText } from '../lib/location';
+
+  const months = document.getElementById('cal-months')!;
+  const empty = document.getElementById('cal-empty')!;
+  let filter = '';
+  let stops: (() => void)[] = [];
+
+  async function render() {
+    const loc = getLocation();
+    const place = document.querySelector<HTMLAnchorElement>('[data-place]');
+    if (place) place.textContent = loc.saved ? `your location (${latText(loc.lat)})` : `${loc.name} (approximate: set yours)`;
+    const events = eventsFor(366);
+    const iss = await issEvent().catch(() => null);
+    if (iss) events.unshift(iss);
+    events.sort((a, b) => a.time.valueOf() - b.time.valueOf());
+    const mine = new Set(listReminders().filter((r) => !r.fired).map((r) => r.eventId));
+    const shown = events.filter((e) =>
+      !filter ? true : filter === 'visible' ? e.note && e.note.tone !== 'none' && e.note.tone !== 'poor' : filter === 'mine' ? mine.has(e.id) : e.kind === filter,
+    );
+    const groups = new Map<string, typeof shown>();
+    for (const e of shown) {
+      const k = e.time.toLocaleDateString([], { month: 'long', year: 'numeric' });
+      groups.set(k, [...(groups.get(k) ?? []), e]);
+    }
+    stops.forEach((s) => s());
+    months.innerHTML = [...groups].map(([m, evs]) => `<section class="cal-month"><h2>${m}</h2><ul class="ev-list">${evs.map((e) => cardHtml(e)).join('')}</ul></section>`).join('');
+    stops = [...months.querySelectorAll<HTMLElement>('.ev-list')].map((ul) => enhance(ul, shown));
+    empty.hidden = shown.length > 0;
+    empty.textContent = filter === 'mine' ? 'No reminders set yet. Tap the bell on any event.' : 'Nothing matches this filter.';
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('.cal .filter').forEach((b) =>
+    b.addEventListener('click', () => {
+      filter = b.dataset.filter ?? '';
+      document.querySelectorAll('.cal .filter').forEach((x) => x.classList.toggle('is-active', x === b));
+      render();
+    }),
+  );
+
+  // calendar subscription links: webcal:// opens the calendar app's "subscribe" dialog
+  const feed = `${location.host}/events.ics`;
+  document.getElementById('sub-webcal')!.setAttribute('href', `webcal://${feed}`);
+
+  const status = document.getElementById('notif-status')!;
+  const perm = 'Notification' in window ? Notification.permission : 'unsupported';
+  status.textContent =
+    perm === 'granted' ? 'Notifications are on for this site.'
+      : perm === 'denied' ? 'Notifications are blocked for this site in your browser settings, so bell reminders appear as a banner when you next visit.'
+        : perm === 'unsupported' ? "This browser doesn't support notifications: use the calendar options above."
+          : 'Your browser will ask for permission the first time you set a reminder.';
+
+  render();
+  setInterval(() => { if (!document.hidden) render(); }, 15 * 60_000);
+  addEventListener('atlas-location', render);
+  addEventListener('reminders-changed', () => { if (filter === 'mine') render(); });
+</script>
+
+<style>
+  .cal-bar { position: sticky; top: 64px; z-index: 5; padding: 0.75rem 0; margin-bottom: 0.5rem; background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: blur(10px); }
+  .filters { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .filter { background: transparent; cursor: pointer; font-size: 0.8rem; }
+  .filter.is-active, .filter:hover { border-color: var(--accent); color: var(--accent); }
+  .cal-months { max-width: 860px; }
+  .cal-months :global(.cal-month) { margin-top: 2.25rem; }
+  .cal-months :global(.cal-month h2) { margin: 0; display: flex; align-items: center; gap: 0.8rem; font-family: var(--font-mono); font-size: 0.85rem; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); }
+  .cal-months :global(.cal-month h2)::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, var(--border), transparent); }
+  @media (max-width: 640px) {
+    .cal-bar { position: static; margin: 0 -1rem; padding: 0.5rem 1rem; }
+    .filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 90%, transparent); mask-image: linear-gradient(90deg, #000 90%, transparent); }
+    .filters::-webkit-scrollbar { display: none; }
+    .filter { flex: none; white-space: nowrap; }
+  }
+  .cal-empty { padding: 2rem 0; }
+  .subscribe { margin-top: 3.5rem; max-width: 860px; }
+  .subscribe h2 { margin: 0 0 0.6rem; font-size: 1.5rem; }
+  .sub-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 1rem 0; }
+  .small { font-size: 0.8rem; margin: 0.4rem 0 0 !important; }
+  .how { margin-top: 3rem; max-width: var(--maxw-prose); }
+</style>
