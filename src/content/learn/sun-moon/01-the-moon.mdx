@@ -1,0 +1,109 @@
+---
+title: "The Moon, Tonight and Always"
+description: "Today's Moon for your location, live, plus how phases, moonrise, supermoons, libration and eclipses really work, and the best facts about our companion."
+path: sun-moon
+order: 1
+minutes: 14
+---
+
+import MoonLive from '@components/learn/MoonLive.astro';
+import FunFacts from '@components/learn/FunFacts.astro';
+
+## The Moon right now
+
+Everything in this panel is calculated in your browser for your location and the current time, and it updates as you read.
+
+<MoonLive />
+
+## Why the Moon has phases
+
+The Moon makes no light of its own. At every moment **exactly half of it is lit by the Sun**, just as half of the Earth is always in daytime. What changes over the month is **how much of that sunlit half is turned towards us**.
+
+- At **New Moon** the Moon sits roughly between us and the Sun, so its lit side faces away. It's up during the day, lost in the glare.
+- A week later, at **First Quarter**, it has travelled a quarter of its orbit. We see half of the lit half: a half-Moon.
+- At **Full Moon** it's on the far side of the Earth from the Sun, and we see the whole sunlit face. That's why a full Moon rises at sunset and is up all night.
+- At **Last Quarter** it's three-quarters of the way round, and rises around midnight.
+
+Phases are **not** caused by Earth's shadow. Earth's shadow only falls on the Moon during a lunar eclipse, and that can only happen at Full Moon.
+
+## Waxing, waning, and which side is lit
+
+While the lit part grows (**waxing**) the Moon is east of the Sun and best seen in the evening. While it shrinks (**waning**) it's west of the Sun and best seen in the early morning.
+
+Which *side* looks lit depends on where you are:
+
+- **Northern Hemisphere:** a waxing Moon is lit on the right, a waning Moon on the left.
+- **Southern Hemisphere:** it's the other way round, because you're looking at the Moon "upside down" compared with the north.
+- **Near the equator** the crescent lies on its back like a boat or a smile, because the Moon's path is nearly vertical to the horizon there.
+
+## Moonrise moves later every day
+
+The Moon travels about 13° eastwards around its orbit every day. So each day the Earth has to turn a little further to bring it back over your horizon. On average **moonrise is about 50 minutes later each day**. The live panel shows tonight's figure.
+
+The delay varies through the year and with latitude. In autumn at mid-northern latitudes it can shrink to 20–30 minutes for a few nights. That's the famous **Harvest Moon**, rising soon after sunset several evenings in a row.
+
+## Two different months
+
+- The **synodic month**, New Moon to New Moon, is **29.53 days**. This is the month of phases.
+- The **sidereal month**, one lap measured against the stars, is only **27.32 days**.
+
+The difference is because the Earth moves around the Sun while the Moon orbits us. The Moon needs an extra two days to catch up to the same position relative to the Sun.
+
+## Perigee, apogee and supermoons
+
+The Moon's orbit is an ellipse. Its distance swings between about **356,500 km** at closest (**perigee**) and **406,700 km** at farthest (**apogee**). At perigee it looks about **14% wider and up to 30% brighter** than at apogee.
+
+A **supermoon** is a full Moon close to perigee. It's real but subtle: without a side-by-side comparison, few people could tell. The live panel shows when the next perigee and apogee happen and how big the Moon looks tonight compared with average.
+
+## Libration: seeing round the edges
+
+The Moon keeps the same face towards us. It is **tidally locked**, spinning once for every orbit. Even so, over time we can see about **59%** of its surface, not 50%. This is **libration**:
+
+- Its orbit is elliptical, so its orbital speed changes while its spin doesn't. That lets us peek round the east and west edges.
+- Its orbit is tilted about 5° to its equator, so we see over the north and south poles in turn.
+
+Time-lapses of a whole month show the Moon gently rocking and nodding. The live panel shows tonight's tilt.
+
+## Earthshine: the "ashen glow"
+
+Look at a thin crescent Moon soon after sunset and you'll often see the "dark" part faintly glowing. That's **earthshine**: sunlight reflected off the Earth onto the Moon, and back to your eyes.
+
+From the Moon, the Earth would be nearly "full" at that moment and shining brightly. Leonardo da Vinci worked this out around 1510. Earthshine is a lovely target for a phone on a tripod.
+
+## Why there isn't an eclipse every month
+
+If the Moon orbited exactly in the plane of Earth's orbit, every Full Moon would be a lunar eclipse and every New Moon a solar eclipse. But its orbit is **tilted by about 5°**, so usually it passes just above or below the shadow. Eclipses only happen when a Full or New Moon falls near one of the two points where the orbits cross. That lines up roughly every six months, in **eclipse seasons**.
+
+The [Sky calendar](/events/) lists the coming eclipses and whether you can see them from your location.
+
+## Observing tips
+
+- **Avoid Full Moon for detail.** With the Sun shining straight down there are no shadows, and the Moon looks flat. Look along the **terminator**, the line between day and night. Near the quarters, craters and mountains throw long shadows there.
+- **Binoculars are enough** to see the dark *maria* (ancient lava plains), the bright rays around the crater Tycho, and dozens of craters.
+- **It's bright.** In a telescope the Moon can be dazzling. A neutral-density "Moon filter" helps, or just observe at dusk.
+- **Photograph it** with a phone through binoculars or a telescope eyepiece; see [Photographing the Moon with a phone](/learn/astrophotography/01-photographing-the-moon-with-a-phone/).
+
+## Fun facts
+
+<FunFacts
+  tone="moon"
+  facts={[
+    { title: 'It is drifting away', text: 'The Moon moves about 3.8 cm further from Earth every year, about as fast as your fingernails grow. We know because scientists still bounce lasers off mirrors left by Apollo astronauts.', source: 'NASA, Lunar Laser Ranging' },
+    { title: 'Darker than it looks', text: 'The Moon reflects only about 12% of the sunlight that hits it, about the same as worn asphalt. It only looks bright because it is set against a black sky.', source: 'NASA' },
+    { title: 'A day lasts a month', text: 'From sunrise to sunrise on the Moon takes 29.5 Earth days: about two weeks of searing daylight followed by two weeks of freezing night.' },
+    { title: 'A cosmic coincidence', text: 'The Sun is about 400 times wider than the Moon and about 400 times farther away, so they look almost exactly the same size. That is why total solar eclipses are possible.' },
+    { title: 'Half a Moon is not half as bright', text: 'A full Moon is about ten times brighter than a half Moon, not twice. At full, the shadows vanish and the lunar soil reflects light straight back towards us.' },
+    { title: 'The Moon illusion', text: 'A rising Moon looks huge, but measure it and it is the same size as when it is high, in fact very slightly smaller, because it is farther away. The effect is in your brain, not the sky.' },
+    { title: 'It slows our days', text: "The Moon's tides act like a brake on the Earth's spin, lengthening the day by roughly two thousandths of a second per century. Hundreds of millions of years ago, a day lasted under 22 hours." },
+    { title: 'Born in a collision', text: 'The leading theory is that the Moon formed about 4.5 billion years ago from debris thrown out when a Mars-sized body, nicknamed Theia, struck the young Earth.' },
+    { title: 'Moonquakes are real', text: 'Seismometers left by Apollo recorded moonquakes. Some shallow ones were strong and lasted for minutes, because the dry, rigid Moon rings like a bell.', source: 'NASA, Apollo Passive Seismic Experiment' },
+    { title: 'Twelve footprints', text: 'Twelve people walked on the Moon between 1969 and 1972. With no wind or rain, their footprints should last for millions of years.' },
+  ]}
+/>
+
+## Keep exploring
+
+- **[Sky calendar](/events/):** the next full and new Moons, supermoons and eclipses, with reminders.
+- **[Moon phase calendar](/tools/moon/):** every night of the month at a glance.
+- **[Sky View](/sky/):** find where the Moon is in the sky right now.
+- Next lesson: **[The Sun: Our Daytime Star](/learn/sun-moon/02-the-sun/)**.
