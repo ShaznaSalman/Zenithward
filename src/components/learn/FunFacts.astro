@@ -1,0 +1,44 @@
+---
+/**
+ * A grid of fun-fact cards for lessons. Each fact: { title, text, source? }.
+ * <FunFacts tone="moon" facts={[...]} />
+ */
+interface Fact { title: string; text: string; source?: string }
+interface Props { facts: Fact[]; tone?: 'moon' | 'sun'; heading?: string }
+const { facts, tone = 'moon', heading = 'Fun facts' } = Astro.props;
+---
+
+<section class:list={['facts', `tone-${tone}`]} aria-label={heading}>
+  <ol>
+    {
+      facts.map((f, i) => (
+        <li class="fact">
+          <span class="num">{String(i + 1).padStart(2, '0')}</span>
+          <h3>{f.title}</h3>
+          <p>{f.text}</p>
+          {f.source && <p class="src">Source: {f.source}</p>}
+        </li>
+      ))
+    }
+  </ol>
+</section>
+
+<style>
+  .facts { margin: 1.5rem 0 2rem; }
+  .facts ol { list-style: none; margin: 0 !important; padding: 0 !important; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 0.9rem; }
+  .fact {
+    --c: #b9a4ff;
+    position: relative; margin: 0 !important; padding: 1.1rem 1.15rem 1rem;
+    border-radius: 14px; border: 1px solid var(--border);
+    background: linear-gradient(160deg, color-mix(in srgb, var(--c) 10%, transparent), transparent 55%), var(--bg-card);
+    transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.25s, box-shadow 0.25s;
+  }
+  .tone-sun .fact { --c: #ffb38a; }
+  .fact:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--c) 50%, var(--border)); box-shadow: 0 12px 30px -16px var(--c); }
+  .num { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.14em; color: var(--c); }
+  .fact h3 { margin: 0.35rem 0 0.4rem !important; font-size: 1.05rem; line-height: 1.3; }
+  .fact p { margin: 0 !important; font-size: 0.88rem; line-height: 1.55; color: var(--text-muted); }
+  .fact .src { margin-top: 0.6rem !important; font-size: 0.72rem; opacity: 0.75; }
+  :global(:root[data-theme='red']) .fact { --c: var(--accent); }
+  @media (prefers-reduced-motion: reduce) { .fact { transition: none; } .fact:hover { transform: none; } }
+</style>
