@@ -1,0 +1,158 @@
+---
+/** Live Moon dashboard for lessons: everything worked out in the browser for the visitor's location. */
+---
+
+<section class="live moon-live" aria-label="The Moon right now">
+  <header class="live-head">
+    <div class="live-visual" data-m="svg"></div>
+    <div>
+      <p class="live-kicker"><span class="dot"></span> Live · <a href="/atlas/" data-m="place">your location</a></p>
+      <h3 data-m="name">Working it out…</h3>
+      <p class="live-sub" data-m="sub"></p>
+      <p class="live-where" data-m="where"></p>
+    </div>
+  </header>
+
+  <dl class="stats">
+    <div><dt>Distance</dt><dd data-m="dist">–</dd><small data-m="light"></small></div>
+    <div><dt>Apparent size</dt><dd data-m="size">–</dd><small data-m="sizevs"></small></div>
+    <div><dt>Moonrise today</dt><dd data-m="rise">–</dd><small data-m="delay"></small></div>
+    <div><dt>Moonset today</dt><dd data-m="set">–</dd></div>
+    <div><dt>Libration</dt><dd data-m="lib">–</dd><small>the Moon's slow "wobble"</small></div>
+    <div><dt>Next lunar eclipse</dt><dd data-m="ecl">–</dd><small data-m="eclwhen"></small></div>
+  </dl>
+
+  <div class="two">
+    <div>
+      <h4>Coming phases</h4>
+      <ul class="timeline" data-m="quarters"></ul>
+      <h4>Closest &amp; farthest</h4>
+      <ul class="timeline" data-m="apsides"></ul>
+    </div>
+    <figure class="orbit">
+      <svg viewBox="-150 -130 300 260" data-m="orbit" role="img" aria-label="Diagram of the Moon's position in its orbit around the Earth, with sunlight coming from the left"></svg>
+      <figcaption>Seen from above Earth's north pole, sunlight from the left. The highlighted Moon is where it is right now; the half facing the Sun is always lit, and how much of that lit half faces us is the phase.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<script>
+  import { moonReport } from '@lib/sunmoon';
+  import { moonSvg } from '@lib/moon';
+  import { getLocation, latText } from '@lib/location';
+
+  const fmtT = (d: Date | null) => (d ? d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : 'none today');
+  const fmtD = (d: Date) => d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }) + ', ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const until = (d: Date) => {
+    const days = (d.valueOf() - Date.now()) / 86_400_000;
+    return days < 1 ? `in ${Math.max(1, Math.round(days * 24))} h` : `in ${days.toFixed(days < 10 ? 1 : 0)} days`;
+  };
+  const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+  const compass = (az: number) => COMPASS[Math.round(az / 45) % 8];
+
+  function orbitSvg(angle: number) {
+    const R = 92;
+    const pos = (a: number) => {
+      const phi = ((180 + a) * Math.PI) / 180; // Sun on the left; counter-clockwise seen from the north
+      return [Math.cos(phi) * R, -Math.sin(phi) * R];
+    };
+    const moonAt = (a: number, r: number, cls: string) => {
+      const [x, y] = pos(a);
+      // lit half faces the Sun (left)
+      return `<g class="${cls}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><circle r="${r}" class="m-dark"/><path d="M0 ${-r} A${r} ${r} 0 0 0 0 ${r} Z" class="m-lit"/></g>`;
+    };
+    const labels = [
+      [0, 'New'], [90, 'First quarter'], [180, 'Full'], [270, 'Last quarter'],
+    ] as const;
+    const rays = [-90, -54, -18, 18, 54, 90].map((y) => `<line x1="-150" y1="${y}" x2="-128" y2="${y}" class="ray"/>`).join('');
+    return `
+      ${rays}<text x="-146" y="-104" class="lbl sun">Sunlight</text>
+      <circle r="${R}" class="path"/>
+      ${[0, 45, 90, 135, 180, 225, 270, 315].map((a) => moonAt(a, 7, 'ghost')).join('')}
+      ${labels.map(([a, t]) => { const [x, y] = pos(a); const dx = x < -10 ? -14 : x > 10 ? 14 : 0; const dy = y < -10 ? -14 : y > 10 ? 20 : 4; return `<text x="${(x + dx).toFixed(0)}" y="${(y + dy).toFixed(0)}" class="lbl" text-anchor="${x < -10 ? 'end' : x > 10 ? 'start' : 'middle'}">${t}</text>`; }).join('')}
+      <circle r="17" class="earth"/><path d="M0 -17 A17 17 0 0 1 0 17 Z" class="earth-night"/>
+      <text y="34" class="lbl" text-anchor="middle">Earth</text>
+      ${moonAt(angle, 11, 'now')}`;
+  }
+
+  function render() {
+    const root = document.querySelector<HTMLElement>('.moon-live');
+    if (!root) return;
+    const q = (k: string) => root.querySelector<HTMLElement>(`[data-m="${k}"]`)!;
+    const loc = getLocation();
+    const m = moonReport(new Date(), loc);
+    q('place').textContent = loc.saved ? latText(loc.lat) : `${loc.name} (approximate)`;
+    q('svg').innerHTML = moonSvg(m.phase, { size: 132, texture: true });
+    q('name').textContent = m.name;
+    q('sub').textContent = `${Math.round(m.illumination * 100)}% lit · ${m.waxing ? 'waxing (growing)' : 'waning (shrinking)'} · day ${m.age.toFixed(1)} of 29.5`;
+    q('where').textContent =
+      m.position.alt > 0
+        ? `Up now: ${Math.round(m.position.alt)}° high in the ${compass(m.position.az)}, in front of ${m.constellation}.`
+        : `Below your horizon right now (in front of ${m.constellation}). ${m.rise && m.rise > new Date() ? `Rises at ${fmtT(m.rise)}.` : ''}`;
+    q('dist').textContent = `${Math.round(m.distanceKm).toLocaleString()} km`;
+    q('light').textContent = `light takes ${m.lightSeconds.toFixed(2)} s to reach you`;
+    q('size').textContent = `${m.diameterArcmin.toFixed(1)}′ across`;
+    q('sizevs').textContent = `${Math.abs(m.sizeVsAverage * 100).toFixed(1)}% ${m.sizeVsAverage >= 0 ? 'larger' : 'smaller'} than average`;
+    q('rise').textContent = m.rise ? fmtT(m.rise) : m.nextRise ? `none today · next ${fmtD(m.nextRise)}` : 'none today';
+    q('set').textContent = fmtT(m.set);
+    q('delay').textContent = m.riseDelayMin != null ? `rises ~${m.riseDelayMin} min later tomorrow` : '';
+    const ew = m.libration.lon >= 0 ? 'east' : 'west';
+    const ns = m.libration.lat >= 0 ? 'north' : 'south';
+    q('lib').textContent = `${Math.abs(m.libration.lon).toFixed(1)}° ${ew}, ${Math.abs(m.libration.lat).toFixed(1)}° ${ns}`;
+    q('ecl').textContent = `${m.nextEclipse.kind[0].toUpperCase()}${m.nextEclipse.kind.slice(1)}`;
+    q('eclwhen').textContent = `${fmtD(m.nextEclipse.time)} (${until(m.nextEclipse.time)})`;
+    q('quarters').innerHTML = m.quarters.map((x) => `<li><strong>${x.name}</strong><span>${fmtD(x.time)}</span><em>${until(x.time)}</em></li>`).join('');
+    q('apsides').innerHTML = m.apsides
+      .map((x) => `<li><strong>${x.kind}</strong><span>${fmtD(x.time)} · ${Math.round(x.km).toLocaleString()} km</span><em>${until(x.time)}</em></li>`)
+      .join('');
+    q('orbit').innerHTML = `<defs><marker id="arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10z" class="arrowhead"/></marker></defs>${orbitSvg(m.angle)}`;
+  }
+
+  const run = () => render();
+  'requestIdleCallback' in window ? requestIdleCallback(run, { timeout: 1200 }) : setTimeout(run, 300);
+  setInterval(() => { if (!document.hidden) render(); }, 5 * 60_000);
+  addEventListener('atlas-location', render);
+</script>
+
+<style>
+  .live { margin: 2rem 0; padding: 1.4rem; border-radius: 18px; border: 1px solid var(--border); background: radial-gradient(ellipse 60% 80% at 0% 0%, rgba(143, 120, 232, 0.14), transparent 70%), var(--bg-card); }
+  .live-head { display: flex; gap: 1.4rem; align-items: center; flex-wrap: wrap; }
+  .live-visual { flex: none; filter: drop-shadow(0 0 22px rgba(220, 228, 255, 0.18)); }
+  .live-kicker { margin: 0 !important; display: flex; align-items: center; gap: 0.45rem; font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-muted); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--success); box-shadow: 0 0 8px var(--success); animation: blink 2.4s infinite; }
+  @keyframes blink { 50% { opacity: 0.35; } }
+  .live h3 { margin: 0.25rem 0 0.2rem !important; font-size: 1.8rem; }
+  .live-sub { margin: 0 !important; color: var(--text-muted); }
+  .live-where { margin: 0.5rem 0 0 !important; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 0.9rem 1.25rem; margin: 1.4rem 0 0; padding: 1.1rem 0 0; border-top: 1px solid var(--border); }
+  .stats div { display: flex; flex-direction: column; }
+  .stats dt { font-family: var(--font-mono); font-size: 0.64rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); }
+  .stats dd { margin: 0.2rem 0 0; font-size: 1.05rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .stats small { font-size: 0.76rem; color: var(--text-muted); margin-top: 0.1rem; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-top: 1.4rem; align-items: start; }
+  .two h4 { margin: 0 0 0.5rem !important; font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
+  .timeline { list-style: none; margin: 0 0 1.2rem !important; padding: 0 !important; }
+  .timeline :global(li) { display: grid; grid-template-columns: 7.5rem 1fr auto; gap: 0.6rem; padding: 0.45rem 0; border-bottom: 1px solid var(--border); font-size: 0.88rem; margin: 0 !important; }
+  .timeline :global(span) { color: var(--text-muted); }
+  .timeline :global(em) { font-style: normal; font-family: var(--font-mono); font-size: 0.74rem; color: var(--accent); white-space: nowrap; }
+  .orbit { margin: 0; }
+  .orbit svg { width: 100%; height: auto; }
+  .orbit :global(.path) { fill: none; stroke: var(--border); stroke-dasharray: 3 4; }
+  .orbit :global(.ray) { stroke: #ffd27a; stroke-width: 1.4; opacity: 0.55; }
+  .orbit :global(.lbl) { fill: var(--text-muted); font-size: 9px; font-family: var(--font-mono); }
+  .orbit :global(.lbl.sun) { fill: #ffd27a; }
+  .orbit :global(.earth) { fill: #3b6fd8; }
+  .orbit :global(.earth-night) { fill: rgba(4, 6, 16, 0.65); }
+  .orbit :global(.m-dark) { fill: #1c2140; stroke: rgba(255, 255, 255, 0.15); stroke-width: 0.6; }
+  .orbit :global(.m-lit) { fill: #e9ecf6; }
+  .orbit :global(.ghost) { opacity: 0.35; }
+  .orbit :global(.now .m-dark) { stroke: var(--accent); stroke-width: 1.5; }
+  .orbit :global(.now) { filter: drop-shadow(0 0 6px var(--accent)); }
+  .orbit :global(.dir) { fill: none; stroke: var(--text-muted); stroke-width: 0.8; opacity: 0.5; }
+  .orbit :global(.arrowhead) { fill: var(--text-muted); }
+  .orbit figcaption { font-size: 0.78rem; color: var(--text-muted); margin-top: 0.4rem; }
+  :global(:root[data-theme='red']) .orbit :global(.earth) { fill: #7a1a12; }
+  :global(:root[data-theme='red']) .orbit :global(.m-lit), :global(:root[data-theme='red']) .orbit :global(.ray) { fill: var(--accent); stroke: var(--accent); }
+  @media (max-width: 760px) { .two { grid-template-columns: 1fr; } .timeline :global(li) { grid-template-columns: 1fr auto; } .timeline :global(span) { grid-column: 1 / -1; grid-row: 2; } }
+  @media (prefers-reduced-motion: reduce) { .dot { animation: none; } }
+</style>
