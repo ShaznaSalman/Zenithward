@@ -1,0 +1,161 @@
+---
+/** Live Sun dashboard for lessons, worked out in the browser for the visitor's location. */
+---
+
+<section class="live sun-live" aria-label="The Sun today">
+  <header class="live-head">
+    <div class="sun-disc" aria-hidden="true"></div>
+    <div>
+      <p class="live-kicker"><span class="dot"></span> Live · <a href="/atlas/" data-s="place">your location</a></p>
+      <h3 data-s="headline">Working it out…</h3>
+      <p class="live-sub" data-s="sub"></p>
+    </div>
+  </header>
+
+  <dl class="stats">
+    <div><dt>Sunrise</dt><dd data-s="rise">–</dd></div>
+    <div><dt>Solar noon</dt><dd data-s="noon">–</dd><small data-s="noonalt"></small></div>
+    <div><dt>Sunset</dt><dd data-s="set">–</dd></div>
+    <div><dt>Day length</dt><dd data-s="len">–</dd><small data-s="change"></small></div>
+    <div><dt>Golden hour</dt><dd data-s="golden">–</dd><small>soft, warm light for photos</small></div>
+    <div><dt>Blue hour</dt><dd data-s="blue">–</dd><small>deep blue sky after sunset</small></div>
+    <div><dt>Fully dark</dt><dd data-s="dark">–</dd><small data-s="darkend"></small></div>
+    <div><dt>Distance</dt><dd data-s="dist">–</dd><small data-s="light"></small></div>
+    <div><dt>Your shadow now</dt><dd data-s="shadow">–</dd><small>for a 1.7 m person</small></div>
+    <div><dt>In front of</dt><dd data-s="const">–</dd><small>the constellation behind the Sun</small></div>
+    <div><dt>Next season</dt><dd data-s="season">–</dd><small data-s="seasonwhen"></small></div>
+    <div><dt>Earth's orbit</dt><dd data-s="apsis">–</dd><small data-s="apsiswhen"></small></div>
+  </dl>
+
+  <figure class="arc">
+    <svg viewBox="0 0 720 260" data-s="chart" role="img" aria-label="Chart of the Sun's height through today, compared with the June and December solstices"></svg>
+    <figcaption>The Sun's height above (and below) your horizon through today, against the longest and shortest days of the year. The shaded bands below the horizon are civil, nautical and astronomical twilight; below −18° the sky is fully dark.</figcaption>
+  </figure>
+</section>
+
+<script>
+  import { sunReport, sunCurve, solsticeDates } from '@lib/sunmoon';
+  import { getLocation, latText } from '@lib/location';
+
+  const t = (d: Date | null) => (d ? d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '–');
+  const hm = (min: number) => `${Math.floor(min / 60)} h ${Math.round(min % 60)} min`;
+  const dayFmt = (d: Date) => d.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
+  const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+  const compass = (az: number) => COMPASS[Math.round(az / 45) % 8];
+
+  function chart(svg: SVGSVGElement, place: { lat: number; lon: number }, now: Date) {
+    const W = 720, H = 260, L = 40, Rm = 12, T = 14, B = 30;
+    const today = sunCurve(now, place);
+    const s = solsticeDates(now.getFullYear());
+    const june = sunCurve(s.june, place), dec = sunCurve(s.december, place);
+    const maxAlt = Math.max(30, ...june.map((p) => p.alt), ...dec.map((p) => p.alt));
+    const lo = -30, hi = Math.ceil((maxAlt + 5) / 10) * 10;
+    const x = (i: number) => L + (i / (today.length - 1)) * (W - L - Rm);
+    const y = (alt: number) => T + ((hi - Math.max(lo, Math.min(hi, alt))) / (hi - lo)) * (H - T - B);
+    const line = (pts: { alt: number }[]) => pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(p.alt).toFixed(1)}`).join('');
+    const band = (a: number, b: number, cls: string) => `<rect x="${L}" y="${y(a)}" width="${W - L - Rm}" height="${y(b) - y(a)}" class="${cls}"/>`;
+    const nowIdx = (now.getHours() * 60 + now.getMinutes()) / 10;
+    const nowAlt = today[Math.min(today.length - 1, Math.round(nowIdx))].alt;
+    const grid = [];
+    for (let a = -30; a <= hi; a += 30) grid.push(`<line x1="${L}" x2="${W - Rm}" y1="${y(a)}" y2="${y(a)}" class="${a === 0 ? 'horizon' : 'grid'}"/><text x="${L - 6}" y="${y(a) + 3}" class="ax" text-anchor="end">${a}°</text>`);
+    for (let h = 0; h <= 24; h += 3) grid.push(`<text x="${x(h * 6)}" y="${H - 10}" class="ax" text-anchor="${h === 0 ? 'start' : h === 24 ? 'end' : 'middle'}">${new Date(2000, 0, 1, h % 24).toLocaleTimeString([], { hour: 'numeric' })}</text>`);
+    const area = `${line(today)}L${x(today.length - 1)} ${y(0)}L${x(0)} ${y(0)}Z`;
+    svg.innerHTML = `
+      <defs>
+        <linearGradient id="sunfill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="sf" stop-opacity=".35"/><stop offset="1" class="sf" stop-opacity="0"/></linearGradient>
+        <clipPath id="above"><rect x="0" y="0" width="${W}" height="${y(0)}"/></clipPath>
+      </defs>
+      ${band(0, -6, 'civil')}${band(-6, -12, 'naut')}${band(-12, -18, 'astro')}${band(-18, lo, 'night')}
+      ${grid.join('')}
+      <path d="${area}" fill="url(#sunfill)" clip-path="url(#above)"/>
+      <path d="${line(june)}" class="sol june"/><path d="${line(dec)}" class="sol dec"/>
+      <path d="${line(today)}" class="today"/>
+      <line x1="${x(nowIdx)}" x2="${x(nowIdx)}" y1="${T}" y2="${H - B}" class="nowline"/>
+      <circle cx="${x(nowIdx)}" cy="${y(nowAlt)}" r="7" class="sun-dot"/>
+      <text x="${x(nowIdx) + (nowIdx > 100 ? -8 : 8)}" y="${T + 10}" class="ax now-t" text-anchor="${nowIdx > 100 ? 'end' : 'start'}">now</text>
+      <g class="legend" transform="translate(${W - Rm - 130} ${T + 12})">
+        <line x2="16" class="today"/><text x="22" y="3">Today</text>
+        <line x2="16" y1="14" y2="14" class="sol june"/><text x="22" y="17">June solstice</text>
+        <line x2="16" y1="28" y2="28" class="sol dec"/><text x="22" y="31">December solstice</text>
+      </g>`;
+  }
+
+  function render() {
+    const root = document.querySelector<HTMLElement>('.sun-live');
+    if (!root) return;
+    const q = (k: string) => root.querySelector<HTMLElement>(`[data-s="${k}"]`)!;
+    const loc = getLocation();
+    const now = new Date();
+    const s = sunReport(now, loc);
+    q('place').textContent = loc.saved ? latText(loc.lat) : `${loc.name} (approximate)`;
+    const up = s.position.alt > -0.8;
+    q('headline').textContent = up ? `The Sun is ${Math.round(s.position.alt)}° up in the ${compass(s.position.az)}` : s.position.alt > -18 ? `Twilight: the Sun is ${Math.abs(Math.round(s.position.alt))}° below the horizon` : `Night: the Sun is ${Math.abs(Math.round(s.position.alt))}° below the horizon`;
+    q('sub').textContent = `Today it climbs to ${s.noonAltitude.toFixed(0)}° at solar noon (${t(s.noon)}).`;
+    q('rise').textContent = t(s.rise);
+    q('set').textContent = t(s.set);
+    q('noon').textContent = t(s.noon);
+    q('noonalt').textContent = `${s.noonAltitude.toFixed(1)}° high`;
+    q('len').textContent = s.dayLengthMin != null ? hm(s.dayLengthMin) : '–';
+    q('change').textContent =
+      s.dayChangeMin == null ? '' : Math.abs(s.dayChangeMin) < 0.1 ? 'about the same as yesterday' : `${Math.abs(s.dayChangeMin * 60).toFixed(0)} s ${s.dayChangeMin > 0 ? 'longer' : 'shorter'} than yesterday`;
+    q('golden').textContent = `${t(s.golden.eveningStart)} – ${t(s.set)}`;
+    q('blue').textContent = `${t(s.golden.blueEveningStart)} – ${t(s.golden.blueEveningEnd)}`;
+    q('dark').textContent = s.twilight.astroDusk ? t(s.twilight.astroDusk) : 'never tonight';
+    q('darkend').textContent = s.twilight.astroDawn ? `until ${t(s.twilight.astroDawn)} (dawn begins)` : '';
+    q('dist').textContent = `${(s.distanceKm / 1e6).toFixed(2)} million km`;
+    q('light').textContent = `sunlight left it ${Math.floor(s.lightMinutes)} min ${Math.round((s.lightMinutes % 1) * 60)} s ago`;
+    q('shadow').textContent = s.shadowPerMetre != null ? `${(1.7 * s.shadowPerMetre).toFixed(s.shadowPerMetre > 10 ? 0 : 1)} m long` : 'none (Sun is down)';
+    q('const').textContent = s.constellation;
+    q('season').textContent = s.nextSeason.name;
+    q('seasonwhen').textContent = `${s.nextSeason.time.toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}`;
+    const a = s.apsides[0];
+    q('apsis').textContent = `${a.kind} ${dayFmt(a.time)}`;
+    q('apsiswhen').textContent = `${a.kind === 'Perihelion' ? 'closest' : 'farthest'}: ${(a.km / 1e6).toFixed(2)} million km`;
+    chart(root.querySelector('[data-s="chart"]') as unknown as SVGSVGElement, loc, now);
+  }
+
+  const run = () => render();
+  'requestIdleCallback' in window ? requestIdleCallback(run, { timeout: 1200 }) : setTimeout(run, 300);
+  setInterval(() => { if (!document.hidden) render(); }, 5 * 60_000);
+  addEventListener('atlas-location', render);
+</script>
+
+<style>
+  .live { margin: 2rem 0; padding: 1.4rem; border-radius: 18px; border: 1px solid var(--border); background: radial-gradient(ellipse 60% 80% at 0% 0%, rgba(255, 179, 138, 0.13), transparent 70%), var(--bg-card); }
+  .live-head { display: flex; gap: 1.4rem; align-items: center; flex-wrap: wrap; }
+  .sun-disc { flex: none; width: 96px; height: 96px; border-radius: 50%; background: radial-gradient(circle at 40% 38%, #fff8e1, #ffd27a 45%, #ff9a4a 80%); box-shadow: 0 0 40px 8px rgba(255, 190, 110, 0.4), 0 0 90px 20px rgba(255, 150, 80, 0.15); }
+  .live-kicker { margin: 0 !important; display: flex; align-items: center; gap: 0.45rem; font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-muted); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--success); box-shadow: 0 0 8px var(--success); animation: blink 2.4s infinite; }
+  @keyframes blink { 50% { opacity: 0.35; } }
+  .live h3 { margin: 0.25rem 0 0.2rem !important; font-size: 1.6rem; }
+  .live-sub { margin: 0 !important; color: var(--text-muted); }
+  .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 0.9rem 1.25rem; margin: 1.4rem 0 0; padding: 1.1rem 0 0; border-top: 1px solid var(--border); }
+  .stats div { display: flex; flex-direction: column; }
+  .stats dt { font-family: var(--font-mono); font-size: 0.64rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); }
+  .stats dd { margin: 0.2rem 0 0; font-size: 1.05rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .stats small { font-size: 0.76rem; color: var(--text-muted); margin-top: 0.1rem; }
+  .arc { margin: 1.5rem 0 0; }
+  .arc svg { width: 100%; height: auto; }
+  .arc figcaption { font-size: 0.78rem; color: var(--text-muted); margin-top: 0.4rem; }
+  .arc :global(.civil) { fill: rgba(125, 140, 220, 0.16); }
+  .arc :global(.naut) { fill: rgba(80, 90, 190, 0.14); }
+  .arc :global(.astro) { fill: rgba(45, 50, 140, 0.14); }
+  .arc :global(.night) { fill: rgba(5, 7, 20, 0.45); }
+  .arc :global(.grid) { stroke: var(--border); stroke-dasharray: 2 4; }
+  .arc :global(.horizon) { stroke: var(--text-muted); stroke-width: 1; }
+  .arc :global(.ax) { fill: var(--text-muted); font-size: 10px; font-family: var(--font-mono); }
+  .arc :global(.today) { fill: none; stroke: #ffd27a; stroke-width: 2.5; }
+  .arc :global(.sf) { stop-color: #ffd27a; }
+  :global(:root[data-theme='red']) .arc :global(.sf) { stop-color: var(--accent); }
+  .arc :global(.sol) { fill: none; stroke-width: 1.2; stroke-dasharray: 5 4; }
+  .arc :global(.june) { stroke: #ff9a7a; }
+  .arc :global(.dec) { stroke: #7dd3fc; }
+  .arc :global(.nowline) { stroke: var(--text); stroke-width: 1; opacity: 0.35; }
+  .arc :global(.sun-dot) { fill: #fff1c4; stroke: #ffd27a; stroke-width: 2; filter: drop-shadow(0 0 6px #ffd27a); }
+  .arc :global(.legend text) { fill: var(--text-muted); font-size: 10px; }
+  .arc :global(.now-t) { fill: var(--text); }
+  :global(:root[data-theme='red']) .sun-disc { background: radial-gradient(circle, #ff6a50, #a01a10); box-shadow: 0 0 30px rgba(255, 60, 40, 0.4); }
+  :global(:root[data-theme='red']) .arc :global(.today), :global(:root[data-theme='red']) .arc :global(.june), :global(:root[data-theme='red']) .arc :global(.dec) { stroke: var(--accent); }
+  :global(:root[data-theme='red']) .arc :global(.sun-dot) { fill: var(--accent); stroke: var(--accent); }
+  @media (prefers-reduced-motion: reduce) { .dot { animation: none; } }
+</style>
