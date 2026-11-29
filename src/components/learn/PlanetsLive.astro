@@ -1,0 +1,134 @@
+---
+/** Live planet guide for tonight, worked out in the browser for the visitor's location. */
+---
+
+<section class="planets-live" aria-label="The planets tonight">
+  <p class="pl-kicker"><span class="dot"></span> Live · tonight from <a href="/atlas/" data-p="place">your location</a></p>
+  <div class="pl-grid" data-p="grid"><p class="muted">Working out tonight's planets…</p></div>
+
+  <figure class="jupiter">
+    <svg viewBox="-330 -46 660 92" data-p="jup" role="img" aria-label="Jupiter and its four largest moons as they are arranged right now"></svg>
+    <figcaption>
+      <strong>Jupiter's four big moons, right now.</strong> Io, Europa, Ganymede and Callisto shuffle around Jupiter every few days. In binoculars or a small
+      telescope you'll see them as a line of tiny stars. East is on the left, as in binoculars; the view is turned so Jupiter's equator is level. <span data-p="jupnote"></span>
+    </figcaption>
+  </figure>
+</section>
+
+<script>
+  import { planetReport, galileanMoons } from '@lib/planets';
+  import { getLocation, latText } from '@lib/location';
+
+  const t = (d: Date | null) => (d ? d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '–');
+  const LABEL = { evening: 'Evening sky', morning: 'Morning sky', 'all night': 'Up all night', 'not visible': 'Not visible tonight' } as const;
+  const NOTES: Record<string, string> = {
+    Mercury: 'Never strays far from the Sun: catch it low in twilight near its greatest elongations.',
+    Venus: 'The brightest point in the sky after the Moon. A small telescope shows its phase, just like the Moon.',
+    Mars: 'Rusty orange. Its size changes enormously: big and bright only for a few weeks around opposition.',
+    Jupiter: 'Binoculars show up to four moons; a small telescope shows its cloud belts.',
+    Saturn: 'Any telescope magnifying 25× or more shows the rings: the sight that hooks most people for life.',
+  };
+
+  function render() {
+    const root = document.querySelector<HTMLElement>('.planets-live');
+    if (!root) return;
+    const q = (k: string) => root.querySelector<HTMLElement>(`[data-p="${k}"]`)!;
+    const loc = getLocation();
+    q('place').textContent = loc.saved ? latText(loc.lat) : `${loc.name} (approximate)`;
+    const now = new Date();
+    const list = planetReport(now, loc);
+    q('grid').innerHTML = list
+      .map((p) => {
+        const vis = p.visibility;
+        const where =
+          vis === 'not visible'
+            ? p.elongation < 18
+              ? `Too close to the Sun (${p.elongation.toFixed(0)}° away) to see tonight.`
+              : 'Too low in the sky during darkness from your location tonight.'
+            : `${p.best!.alt > 75 ? 'Almost overhead' : `Look ${p.best!.dir}`}, best around ${t(p.best!.t)} (${Math.round(p.best!.alt)}° up). Visible ${t(p.window!.from)} – ${t(p.window!.to)}.`;
+        const extras = [
+          p.name === 'Venus' || p.name === 'Mercury' ? `<div><dt>Phase</dt><dd>${Math.round(p.phase * 100)}% lit</dd></div>` : '',
+          p.ringTilt != null ? `<div><dt>Rings tilted</dt><dd>${Math.abs(p.ringTilt).toFixed(1)}°${Math.abs(p.ringTilt) < 8 ? ' (nearly edge-on)' : ''}</dd></div>` : '',
+        ].join('');
+        return `
+        <article class="pl" data-vis="${vis}" style="--pc:${p.colour}">
+          <header>
+            <span class="pl-disc" aria-hidden="true"></span>
+            <div><h3>${p.name}</h3><span class="pl-vis">${LABEL[vis]}</span></div>
+          </header>
+          <p class="pl-where">${where}</p>
+          <dl>
+            <div><dt>Brightness</dt><dd>mag ${p.magnitude.toFixed(1)}</dd></div>
+            <div><dt>In front of</dt><dd>${p.constellation}</dd></div>
+            <div><dt>Distance</dt><dd>${(p.distanceKm / 1e6).toFixed(0)} million km</dd></div>
+            <div><dt>Light travel</dt><dd>${p.lightMinutes < 60 ? `${p.lightMinutes.toFixed(1)} min` : `${(p.lightMinutes / 60).toFixed(1)} h`}</dd></div>
+            <div><dt>Apparent size</dt><dd>${p.diameterArcsec.toFixed(1)}″</dd></div>
+            ${extras}
+          </dl>
+          <p class="pl-note">${NOTES[p.name]}</p>
+        </article>`;
+      })
+      .join('');
+
+    // Jupiter's moons, rotated so they lie along a level line (Jupiter's equator)
+    const moons = galileanMoons(now);
+    const ang = Math.atan2(moons.reduce((s, m) => s + m.x * m.y, 0), moons.reduce((s, m) => s + m.x * m.x, 0));
+    const scale = 11; // px per Jupiter radius
+    const R = 9;
+    const placed = moons
+      .map((m) => ({ m, sx: -(m.x * Math.cos(ang) + m.y * Math.sin(ang)) * scale, sy: -(-m.x * Math.sin(ang) + m.y * Math.cos(ang)) * scale }))
+      .sort((a, b) => a.sx - b.sx);
+    let lastX = -1e9, below = false;
+    const parts = placed
+      .map(({ m, sx, sy }) => {
+        if (m.behind) return `<text x="0" y="38" class="j-lbl" text-anchor="middle">${m.name} is behind Jupiter</text>`;
+        // alternate labels above/below when moons are close together
+        below = sx - lastX < 48 ? !below : false;
+        lastX = sx;
+        return `<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="2.6" class="j-moon"/><text x="${sx.toFixed(1)}" y="${(sy + (below ? 17 : -9)).toFixed(1)}" class="j-lbl" text-anchor="middle">${m.name}</text>`;
+      })
+      .join('');
+    q('jup').innerHTML = `<line x1="-320" x2="320" y1="0" y2="0" class="j-axis"/><circle r="${R}" class="j-planet"/><line x1="-${R}" x2="${R}" y1="-2.5" y2="-2.5" class="j-belt"/><line x1="-${R}" x2="${R}" y1="2.5" y2="2.5" class="j-belt"/>${parts}<text x="-320" y="40" class="j-lbl">E</text><text x="320" y="40" class="j-lbl" text-anchor="end">W</text>`;
+    const front = moons.filter((m) => m.inFront).map((m) => m.name);
+    q('jupnote').textContent = front.length ? `${front.join(' and ')} ${front.length > 1 ? 'are' : 'is'} crossing in front of Jupiter right now: a telescope may show its shadow on the clouds.` : '';
+  }
+
+  const run = () => render();
+  'requestIdleCallback' in window ? requestIdleCallback(run, { timeout: 1200 }) : setTimeout(run, 300);
+  setInterval(() => { if (!document.hidden) render(); }, 10 * 60_000);
+  addEventListener('atlas-location', render);
+</script>
+
+<style>
+  .planets-live { margin: 2rem 0; }
+  .pl-kicker { margin: 0 0 0.9rem !important; display: flex; align-items: center; gap: 0.45rem; font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-muted); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--success); box-shadow: 0 0 8px var(--success); animation: blink 2.4s infinite; }
+  @keyframes blink { 50% { opacity: 0.35; } }
+  .pl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0.9rem; }
+  .pl-grid :global(.pl) {
+    padding: 1.1rem; border-radius: 16px; border: 1px solid var(--border);
+    background: radial-gradient(ellipse 70% 60% at 0% 0%, color-mix(in srgb, var(--pc) 14%, transparent), transparent 70%), var(--bg-card);
+  }
+  .pl-grid :global(.pl[data-vis='not visible']) { opacity: 0.7; }
+  .pl-grid :global(header) { display: flex; gap: 0.85rem; align-items: center; }
+  .pl-grid :global(.pl-disc) { flex: none; width: 34px; height: 34px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff, var(--pc) 55%, color-mix(in srgb, var(--pc) 50%, #000)); box-shadow: 0 0 18px -2px var(--pc); }
+  .pl-grid :global(h3) { margin: 0 !important; font-size: 1.2rem; }
+  .pl-grid :global(.pl-vis) { font-family: var(--font-mono); font-size: 0.64rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--pc); }
+  .pl-grid :global(.pl[data-vis='not visible'] .pl-vis) { color: var(--text-muted); }
+  .pl-grid :global(.pl-where) { margin: 0.7rem 0 !important; font-size: 0.88rem; }
+  .pl-grid :global(dl) { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem 0.8rem; margin: 0; padding-top: 0.7rem; border-top: 1px solid var(--border); }
+  .pl-grid :global(dt) { font-family: var(--font-mono); font-size: 0.6rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); }
+  .pl-grid :global(dd) { margin: 0.1rem 0 0; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+  .pl-grid :global(.pl-note) { margin: 0.75rem 0 0 !important; font-size: 0.8rem; color: var(--text-muted); }
+  .jupiter { margin: 1.4rem 0 0; padding: 1rem 1.1rem; border-radius: 16px; border: 1px solid var(--border); background: var(--bg-card); }
+  .jupiter svg { width: 100%; height: auto; display: block; }
+  .jupiter :global(.j-axis) { stroke: var(--border); stroke-dasharray: 2 5; }
+  .jupiter :global(.j-planet) { fill: #f3d6a8; filter: drop-shadow(0 0 6px rgba(243, 214, 168, 0.6)); }
+  .jupiter :global(.j-belt) { stroke: #b98a5a; stroke-width: 1.2; }
+  .jupiter :global(.j-moon) { fill: #fff; filter: drop-shadow(0 0 3px #fff); }
+  .jupiter :global(.j-lbl) { fill: var(--text-muted); font-size: 9px; font-family: var(--font-mono); }
+  .jupiter figcaption { font-size: 0.8rem; color: var(--text-muted); margin-top: 0.4rem; }
+  :global(:root[data-theme='red']) .pl-grid :global(.pl) { --pc: var(--accent) !important; }
+  :global(:root[data-theme='red']) .jupiter :global(.j-planet), :global(:root[data-theme='red']) .jupiter :global(.j-moon) { fill: var(--accent); }
+  @media (prefers-reduced-motion: reduce) { .dot { animation: none; } }
+</style>
