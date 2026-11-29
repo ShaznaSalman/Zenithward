@@ -1,0 +1,109 @@
+---
+title: "The Sun: Our Daytime Star"
+description: "Today's sunrise, sunset, twilight and golden hour for your location, live, plus why days change length, why the earliest sunset isn't on the shortest day, the solar cycle, and how to observe the Sun safely."
+path: sun-moon
+order: 2
+minutes: 15
+---
+
+import SunLive from '@components/learn/SunLive.astro';
+import FunFacts from '@components/learn/FunFacts.astro';
+
+## The Sun today
+
+Worked out in your browser for your location and today's date, and kept up to date while the page is open.
+
+<SunLive />
+
+## Why the days change length
+
+The Earth's axis is tilted by **23.4°**. As we go round the Sun, first one hemisphere and then the other leans towards it:
+
+- Leaning towards the Sun, the Sun climbs higher and stays up longer. That's **summer**.
+- Leaning away, it stays low and sets early. That's **winter**.
+
+The size of the swing depends on your latitude. **On the equator days are about 12 hours all year.** The farther you are from it, the bigger the change, until the poles get months of continuous day and then continuous night. The chart above compares today's path of the Sun with the two solstices for *your* location.
+
+## Solar noon isn't 12:00
+
+**Solar noon** is when the Sun is highest, due south or due north of you. It's rarely at 12:00 on the clock, for two reasons:
+
+1. **Time zones.** Everyone in a zone shares one clock time, but the Sun reaches its highest point at different times across the zone. Every 1° of longitude is 4 minutes.
+2. **The equation of time.** Earth's elliptical orbit and tilted axis make solar noon drift by **up to about 16 minutes** either way through the year.
+
+## The earliest sunset isn't on the shortest day
+
+That drifting solar noon has a curious effect. Around the December solstice, solar noon is getting later by about half a minute a day. So in northern mid-latitudes the **earliest sunset comes in early December**, and the **latest sunrise in early January**, even though the shortest day is around 21 December. South of the equator the same happens around the June solstice.
+
+## Twilight: three kinds
+
+After sunset the sky doesn't go dark at once. Sunlight still lights the upper atmosphere. Astronomers divide twilight by how far the Sun is below the horizon:
+
+| Twilight | Sun below horizon | What you notice |
+| --- | --- | --- |
+| **Civil** | 0° to 6° | Still light enough to read outside; the brightest planets and stars appear |
+| **Nautical** | 6° to 12° | The horizon fades out (sailors could no longer take star sightings against it) |
+| **Astronomical** | 12° to 18° | Looks dark to most people, but faint galaxies and the Milky Way are still washed out |
+| **Night** | more than 18° | Truly dark: the best time for deep-sky observing and astrophotography |
+
+Near the equator the Sun sets steeply, so twilight is short: about 70 minutes from sunset to full darkness. At high latitudes in summer it can last all night.
+
+## Golden hour and blue hour
+
+Photographers love two windows around sunrise and sunset:
+
+- **Golden hour:** the Sun is low, roughly 6° above to 4° below the horizon. The light passes through so much air that blue is scattered away, leaving warm, soft, golden light and long shadows.
+- **Blue hour:** the Sun is 4° to 6° below the horizon. The sky turns a deep, even blue, perfect for cityscapes and for the first stars over a landscape.
+
+The live panel shows today's times for your location.
+
+## We're closest to the Sun in January
+
+Earth's orbit is slightly elliptical. We're closest to the Sun (**perihelion**, about 147 million km) in **early January**, and farthest (**aphelion**, about 152 million km) in **early July**.
+
+That's the opposite of what many people expect. It proves the **seasons come from the tilt, not the distance**. The difference does make northern summers slightly longer, because Earth moves more slowly when it's farther away.
+
+## The Sun's path through the constellations
+
+Over a year the Sun appears to drift eastwards against the background stars, along a line called the **ecliptic**. It passes through **13** constellations, not 12. From about **29 November to 17 December** it's in **Ophiuchus**, the Serpent-bearer, which the zodiac leaves out.
+
+The dates also differ from the astrological signs by about a month. The Earth's axis slowly wobbles (**precession**) and has shifted the sky since the signs were fixed about 2,000 years ago. The live panel shows which constellation the Sun is in front of today.
+
+## The solar cycle
+
+The Sun's magnetic field winds up and flips over about every **11 years**. At **solar maximum** there are many **sunspots**: dark, cooler regions the size of planets. There are also more **flares** and **coronal mass ejections**, which can cause auroras on Earth. At **solar minimum** the Sun can go weeks with no spots at all.
+
+NASA and NOAA announced in October 2024 that the Sun had reached the maximum phase of **Solar Cycle 25**. That's why auroras were seen unusually far from the poles in 2024.
+
+## Observing the Sun safely
+
+> **Never look at the Sun through binoculars, a telescope or a camera viewfinder without a proper solar filter.** Focused sunlight can blind you permanently in a fraction of a second, and there is no pain to warn you.
+
+- **Eclipse glasses** must meet the **ISO 12312-2** standard. Sunglasses, smoked glass and stacked films are not safe.
+- **Telescope and binocular filters** must cover the **front** of the instrument and come from a reputable maker. Never use an eyepiece "sun filter" that screws in near your eye.
+- **Projection is easy and safe.** Use a pinhole in card, or point binoculars at the Sun and project the image onto white paper. Never look through them. Pinhole projection also shows sunspots, and the crescents during a partial eclipse.
+
+## Fun facts
+
+<FunFacts
+  tone="sun"
+  facts={[
+    { title: 'It is almost everything', text: 'The Sun holds about 99.86% of all the mass in the Solar System. Jupiter has most of the rest; Earth barely registers.' },
+    { title: 'A million Earths', text: "About 1.3 million Earths would fit inside the Sun. It is about 109 times Earth's diameter." },
+    { title: 'Losing weight fast', text: 'Nuclear fusion turns about 4 million tonnes of the Sun into energy every second. Even so, it has only used a tiny fraction of its mass in 4.6 billion years.' },
+    { title: 'Old light, older energy', text: 'Sunlight takes about 8 minutes 20 seconds to reach us. But the energy in it was made in the core tens of thousands of years ago, and took that long to work its way out to the surface.' },
+    { title: 'The Sun is white', text: 'Seen from space the Sun is white. It looks yellow or orange from the ground because our atmosphere scatters blue light out of the beam, most of all near sunrise and sunset.' },
+    { title: 'Its atmosphere is hotter than its surface', text: "The visible surface is about 5,500 °C, but the thin outer atmosphere, the corona, is over a million degrees. Exactly why is one of solar physics' big open questions." },
+    { title: 'It spins at different speeds', text: 'The Sun is not solid, so it does not turn as one piece: its equator spins once in about 25 days, but regions near its poles take about 35.' },
+    { title: 'The Sun rings like a bell', text: 'Sound waves bounce around inside the Sun, making its surface rise and fall with a period of about five minutes. By studying these vibrations (helioseismology), scientists map its interior.' },
+    { title: 'We live inside it', text: "The solar wind carves out a bubble, the heliosphere, far beyond Pluto. Voyager 1 only left it in 2012, about 120 times Earth's distance from the Sun." },
+    { title: 'Middle-aged', text: 'The Sun is about 4.6 billion years old, roughly halfway through its life as a stable star. In about 5 billion years it will swell into a red giant.' },
+  ]}
+/>
+
+## Keep exploring
+
+- **[Sky calendar](/events/):** solstices, equinoxes and solar eclipses, with reminders.
+- **["Should I go out tonight?"](/#tonight):** tonight's darkness, Moon and cloud forecast.
+- **[Sky View](/sky/):** play time forward and watch the Sun set and the stars come out.
+- Previous lesson: **[The Moon, Tonight and Always](/learn/sun-moon/01-the-moon/)**.
