@@ -1,0 +1,103 @@
+---
+/** A live all-sky chart for practising chart reading, with the brightest stars that are up and where to look. */
+---
+
+<section class="chart-live" aria-label="Practice star chart for your sky">
+  <div class="cl-bar">
+    <p class="cl-kicker"><span class="dot"></span> Your sky · <a href="/atlas/" data-c="place">your location</a></p>
+    <div class="cl-when" role="group" aria-label="Time">
+      <button type="button" data-when="now" aria-pressed="false">Now</button>
+      <button type="button" data-when="21" aria-pressed="true">Tonight 9 PM</button>
+    </div>
+  </div>
+  <div class="cl-body">
+    <div class="cl-stage">
+      <canvas data-c="canvas" aria-hidden="true"></canvas>
+      <svg viewBox="-120 -120 240 240" aria-hidden="true">
+        <circle r="100" class="ring-o" /><circle r="66.7" class="ring" /><circle r="33.3" class="ring" />
+        <text x="0" y="-106" class="card">N</text><text x="0" y="112" class="card">S</text>
+        <text x="-110" y="3" class="card">E</text><text x="110" y="3" class="card">W</text>
+        <text x="2" y="-35" class="altl">60°</text><text x="2" y="-68" class="altl">30°</text>
+      </svg>
+    </div>
+    <div class="cl-side">
+      <h4>Find these first</h4>
+      <ol data-c="list"></ol>
+      <p class="cl-time" data-c="time"></p>
+      <p class="cl-tip">Hold the chart above your head with the <strong>N</strong> pointing north: east and west then match the real sky. The centre is straight up.</p>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { drawSky, horizonFrame, STARS, STAR_V, designation } from '@lib/skychart';
+  import { getLocation, latText } from '@lib/location';
+
+  const COMPASS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
+  const dir = (az: number) => COMPASS[Math.round(az / 45) % 8];
+  const height = (alt: number) => (alt > 70 ? 'nearly overhead' : alt > 45 ? 'high up' : alt > 20 ? 'half-way up' : 'low down');
+  let mode: 'now' | '21' = '21';
+
+  function when() {
+    const d = new Date();
+    if (mode === 'now') return d;
+    const t = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 21, 0);
+    return t < new Date(d.valueOf() - 3 * 3600e3) ? new Date(t.valueOf() + 86_400_000) : t;
+  }
+
+  function render() {
+    const root = document.querySelector<HTMLElement>('.chart-live');
+    if (!root) return;
+    const q = (k: string) => root.querySelector<HTMLElement>(`[data-c="${k}"]`)!;
+    const loc = getLocation();
+    q('place').textContent = loc.saved ? latText(loc.lat) : `${loc.name} (approximate)`;
+    const date = when();
+    const sky = drawSky(q('canvas') as HTMLCanvasElement, date, loc.lat, loc.lon);
+    const fr = horizonFrame(date, loc.lat, loc.lon);
+    const up = STARS.map((s, i) => ({ s, h: fr.fromVec(STAR_V[i]) }))
+      .filter(({ s, h }) => s[4] && h.alt > 15)
+      .slice(0, 6); // STARS is sorted brightest first
+    q('list').innerHTML = up
+      .map(({ s, h }) => `<li><strong>${s[4]}</strong> <span>${designation(s[5])}</span><em>${height(h.alt)} in the ${dir(h.az)} (${Math.round(h.alt)}°)</em></li>`)
+      .join('') || '<li>It\'s daylight: try "Tonight 9 PM".</li>';
+    q('time').textContent = `${date.toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })} · ${sky.phase}`;
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('.chart-live [data-when]').forEach((b) =>
+    b.addEventListener('click', () => {
+      mode = b.dataset.when as typeof mode;
+      document.querySelectorAll('.chart-live [data-when]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      render();
+    }),
+  );
+  const run = () => render();
+  'requestIdleCallback' in window ? requestIdleCallback(run, { timeout: 1200 }) : setTimeout(run, 300);
+  addEventListener('resize', () => render());
+  addEventListener('atlas-location', render);
+  new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+</script>
+
+<style>
+  .chart-live { margin: 2rem 0; padding: 1.2rem; border-radius: 18px; border: 1px solid var(--border); background: var(--bg-card); }
+  .cl-bar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+  .cl-kicker { margin: 0 !important; display: flex; align-items: center; gap: 0.45rem; font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-muted); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--success); box-shadow: 0 0 8px var(--success); }
+  .cl-when { display: flex; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+  .cl-when button { padding: 0.4rem 0.9rem; border: 0; background: none; color: var(--text-muted); font: inherit; font-size: 0.8rem; cursor: pointer; }
+  .cl-when button[aria-pressed='true'] { background: var(--accent); color: var(--bg); }
+  .cl-body { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 1.4rem; align-items: center; margin-top: 1rem; }
+  .cl-stage { position: relative; aspect-ratio: 1; width: 100%; }
+  .cl-stage canvas, .cl-stage svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .cl-stage .ring-o { fill: none; stroke: var(--border); }
+  .cl-stage .ring { fill: none; stroke: rgba(142, 168, 255, 0.14); stroke-dasharray: 2 2; stroke-width: 0.4; }
+  .cl-stage .card { fill: var(--accent); font-size: 8px; font-weight: 700; text-anchor: middle; font-family: var(--font-display); }
+  .cl-stage .altl { fill: var(--text-muted); font-size: 4.5px; opacity: 0.6; }
+  .cl-side h4 { margin: 0 0 0.5rem !important; font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
+  .cl-side ol { margin: 0 !important; padding-left: 1.2rem !important; }
+  .cl-side :global(li) { margin: 0 0 0.55rem !important; font-size: 0.9rem; }
+  .cl-side :global(li span) { color: var(--text-muted); font-size: 0.8rem; }
+  .cl-side :global(li em) { display: block; font-style: normal; font-size: 0.82rem; color: var(--text-muted); }
+  .cl-time { font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-muted); margin: 0.8rem 0 0 !important; }
+  .cl-tip { font-size: 0.82rem; color: var(--text-muted); margin: 0.6rem 0 0 !important; }
+  @media (max-width: 720px) { .cl-body { grid-template-columns: 1fr; } }
+</style>
