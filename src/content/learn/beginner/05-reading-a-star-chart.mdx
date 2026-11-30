@@ -1,0 +1,78 @@
+---
+title: "How to Read a Star Chart"
+description: "Why east and west look swapped, what the dots and lines mean, how magnitudes work, and a live chart of your own sky to practise on."
+path: beginner
+order: 5
+minutes: 10
+---
+
+import StarChartLive from '@components/learn/StarChartLive.astro';
+import FunFacts from '@components/learn/FunFacts.astro';
+
+## Practise on your own sky
+
+This chart is drawn for your location and tonight at 9 PM (or right now). Every star, line and name on it is in the real sky above you. The list picks out the brightest stars to start with.
+
+<StarChartLive />
+
+## Why east and west look swapped
+
+On a map of the ground, north is up and **east is on the right**, because you're looking down at the Earth. A sky chart is the opposite: you're looking **up**. Hold it over your head with north pointing north, and east is on the **left**. It feels wrong on a table, but it's exactly right when you hold it up to the sky.
+
+This kind of round chart is an **all-sky chart**:
+
+- The **edge** is your horizon.
+- The **centre** is the **zenith**, the point straight above your head.
+- The rings show **altitude**. Half-way from the edge to the centre is 45° up.
+
+## Dots: bigger means brighter
+
+Stars are drawn as dots sized by **magnitude**, the astronomers' brightness scale. It runs backwards and it's logarithmic:
+
+| Magnitude | Example | What it means |
+| --- | --- | --- |
+| −1.5 | Sirius | The brightest star in the night sky |
+| 0 | Vega, Rigel, Arcturus | Very bright |
+| 2 | Polaris, most Big Dipper stars | Easy from a town |
+| 4 | Fainter constellation stars | Needs a dark-ish sky |
+| 6 | The faintest naked-eye stars | Needs a truly dark site |
+
+Each step of 1 magnitude is about **2.5 times** fainter, so 5 magnitudes is exactly 100 times. The chart above only draws stars you could actually see at that time. In twilight the faint ones drop out, just as they do in the real sky.
+
+## Lines and names
+
+- **Constellation lines** are a drawing aid, not real. They join the brighter stars into a recognisable figure.
+- **Constellations** are 88 official regions of the sky, agreed in 1922, with exact borders fixed in 1930. Every star belongs to one, like countries on a map.
+- **Asterisms** are unofficial patterns, such as the Big Dipper (part of Ursa Major) or the Summer Triangle (three stars from three constellations).
+- **Star names:** the brightest stars have proper names, mostly Arabic in origin (Betelgeuse, Aldebaran). Others are named by a Greek letter plus the constellation, roughly in order of brightness: Vega is *α Lyrae*, the brightest star in Lyra. Tap a star in [Sky View](/sky/) to see both.
+
+## Planets aren't on printed charts
+
+Printed charts only show stars, because the planets move. If you see a bright "extra" star near the **ecliptic**, the Sun's path through the zodiac, it's almost certainly a planet. The [planets lesson](/learn/beginner/04-the-planets-this-month/) tells you which.
+
+## Using a chart outside
+
+1. **Face a direction** and turn the chart so that direction is at the bottom. Facing south? Hold it with **S** at the bottom; the bottom half then matches what's in front of you.
+2. **Start with the brightest stars** in the list above, and use them as signposts.
+3. **Star-hop** from them to fainter things. The [star-hopping lesson](/learn/beginner/02-finding-your-way-around-the-sky/) shows how.
+4. **Use red light** to read a chart at night. White light ruins your dark adaptation for 20–30 minutes. This site has a red night-vision mode: the half-moon button at the top.
+
+## Fun facts
+
+<FunFacts
+  tone="moon"
+  facts={[
+    { title: 'Polaris is not the brightest star', text: 'Many people expect the North Star to be the brightest in the sky, but it ranks only around 48th. It matters because it sits almost exactly above the North Pole.' },
+    { title: 'Pole stars change', text: "The Earth's axis wobbles slowly over 26,000 years. About 12,000 years ago Vega was the pole star, and it will be again." },
+    { title: 'Neighbours in name only', text: 'Stars in a constellation are usually nowhere near each other: in Orion, Bellatrix is about 250 light-years away and Alnilam well over 1,000. They just line up from our point of view.' },
+    { title: 'Fewer stars than you think', text: 'Even under a perfect sky, you can only see a few thousand stars with the naked eye at once: about 9,000 across the whole sky, half of them always below the horizon.' },
+    { title: 'Light from the past', text: 'The light you see from Deneb in the Summer Triangle set off somewhere around 1,500 to 2,500 years ago. Its exact distance is still uncertain, but you are seeing it as it was in ancient times.' },
+    { title: 'Sirius moves', text: 'Stars drift too, just slowly. Sirius has shifted by more than the width of the full Moon since ancient Greek astronomers recorded it.' },
+  ]}
+/>
+
+## Keep exploring
+
+- **[Sky Atlas](/atlas/):** the same live chart, with twenty-two targets and the star-hops to find them.
+- **[Sky View](/sky/):** a full-screen planetarium you can point at the sky.
+- Previous lesson: **[The Planets This Month](/learn/beginner/04-the-planets-this-month/)**.
