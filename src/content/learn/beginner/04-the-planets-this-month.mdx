@@ -1,0 +1,58 @@
+---
+title: "The Planets This Month"
+description: "Which planets you can see tonight from your location, when and where to look, and how to tell a planet from a star, with live details for each and Jupiter's moons as they are right now."
+path: beginner
+order: 4
+minutes: 10
+---
+
+import PlanetsLive from '@components/learn/PlanetsLive.astro';
+import FunFacts from '@components/learn/FunFacts.astro';
+
+## Tonight's planets
+
+Five planets are easy to see with the naked eye: **Mercury, Venus, Mars, Jupiter and Saturn**. This guide is worked out for your location and tonight's date, and updates while the page is open.
+
+<PlanetsLive />
+
+## How to tell a planet from a star
+
+- **Planets shine steadily.** Stars are so far away they're tiny points, and our turbulent air makes them twinkle. Planets show a small disc, and the twinkles average out. Near the horizon, though, even planets can shimmer.
+- **They live near the ecliptic.** All the planets stay close to the Sun's yearly path across the sky. In the evening it arcs from west to east through the zodiac constellations. A bright "star" that isn't on any chart there is probably a planet.
+- **They're often the brightest things up.** Venus and Jupiter outshine every star, and Mars and Saturn rival the brightest.
+- **They move.** Over a few weeks a planet drifts against the background stars. "Planet" comes from the Greek for *wanderer*.
+
+## Morning and evening
+
+**Mercury and Venus** orbit inside Earth's orbit, so they never get far from the Sun. You'll only see them in the **evening twilight** (after sunset, in the west) or the **morning twilight** (before sunrise, in the east). They're best at **greatest elongation**, when they appear farthest from the Sun.
+
+**Mars, Jupiter and Saturn** orbit outside us, so they can be anywhere along the ecliptic. They're at their best at **opposition**, when Earth passes between them and the Sun. Then they're up all night, closest and brightest. The [Sky calendar](/events/) lists the coming elongations and oppositions, and the nights the Moon passes close to a planet.
+
+## What you'll see with binoculars and a small telescope
+
+- **Venus:** shows phases like a tiny Moon. Galileo's view of them in 1610 was key evidence that planets go round the Sun.
+- **Mars:** a small orange disc. Around opposition, a telescope can show a white polar cap and dark markings.
+- **Jupiter:** binoculars held steady show up to **four moons** in a line (see the live diagram above). A small telescope adds two dark cloud belts.
+- **Saturn:** the rings are visible in almost any telescope at 25× or more. They're tilted at a different angle each year, and were edge-on (almost invisible) in 2025.
+
+## Fun facts
+
+<FunFacts
+  tone="sun"
+  facts={[
+    { title: 'Venus is the hottest planet', text: "Even though Mercury is closer to the Sun, Venus's thick carbon-dioxide atmosphere traps heat: its surface is about 465 °C, hot enough to melt lead." },
+    { title: 'A day longer than a year', text: 'Venus spins so slowly (and backwards) that one rotation takes 243 Earth days, longer than its 225-day trip around the Sun.' },
+    { title: 'Jupiter is the heavyweight', text: "Jupiter has more than twice the mass of all the other planets put together. Its Great Red Spot is a storm wider than the Earth, watched continuously since the 1830s and possibly first seen in the 1600s." },
+    { title: 'Saturn would float', text: "Saturn's average density is less than water's. Its rings are hundreds of thousands of kilometres wide but mostly only tens of metres thick." },
+    { title: 'The tallest volcano', text: "Mars's Olympus Mons rises about 22 km, roughly two and a half times the height of Everest. And on Mars, sunsets are blue." },
+    { title: 'Light-hours away', text: "When you look at Saturn you see it as it was over an hour ago: that's how long its reflected sunlight takes to reach you. The live cards show today's figure." },
+    { title: 'Galileo’s moons', text: "Galileo discovered Jupiter's four big moons in January 1610. They were the first objects ever seen orbiting another planet, which made it hard to keep believing everything circled the Earth." },
+    { title: 'A planet you can just see', text: 'Uranus is faintly visible to the naked eye from a very dark site, but it moves so slowly that nobody noticed it was a planet until William Herschel found it with a telescope in 1781.' },
+  ]}
+/>
+
+## Keep exploring
+
+- **[Sky View](/sky/):** tap **Find**, pick a planet, and follow the arrows.
+- **[Sky calendar](/events/):** oppositions, elongations and the Moon passing planets, with reminders.
+- Next lesson: **[How to Read a Star Chart](/learn/beginner/05-reading-a-star-chart/)**.
