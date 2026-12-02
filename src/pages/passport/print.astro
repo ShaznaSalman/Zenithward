@@ -1,0 +1,417 @@
+---
+/**
+ * The printable pixel-art Sky Passport (/passport/print/): a cover, the holder's page, a journey map
+ * of every object logged (pixel postage stamps with dated postmarks, joined by a dotted path), the
+ * achievements page and a "still to find" checklist. Pages are A5 SVGs, built in the browser from
+ * the passport, roadmap and lesson progress saved in localStorage, so they print crisp at any size.
+ */
+import { getCollection } from 'astro:content';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import Icon from '@components/Icon.astro';
+import targetsData from '@data/targets.json';
+import roadmap from '@data/roadmap.json';
+
+const targets = targetsData.targets.map((t) => ({ id: t.id, name: t.name, catalog: t.catalog.split('/')[0].trim(), type: t.type }));
+const lessonIds = (await getCollection('learn', ({ data }) => !data.draft)).map((l) => l.id);
+const stages = roadmap.stages.map((s) => ({ id: s.id, title: s.title, rank: s.rank }));
+const ranks = roadmap.ranks;
+---
+
+<BaseLayout title="Pixel Sky Passport" description="Your sky passport as a printable pixel-art booklet: every object you've seen, your badges and your progress.">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400..700&family=Silkscreen&display=swap" rel="stylesheet" />
+
+  <section class="container pp-intro">
+    <a class="back" href="/passport/">← Sky passport</a>
+    <h1 data-scramble>Your <em>pixel</em> passport</h1>
+    <p class="lede">Every object you've logged, as a stamp on your journey, with your badges and progress. Type your name, then print it or save it as a PDF.</p>
+    <div class="pp-toolbar">
+      <label class="pp-name">
+        <span>Passport holder</span>
+        <input id="pp-holder" type="text" maxlength="24" placeholder="Your name" autocomplete="name" />
+      </label>
+      <button class="btn" type="button" id="pp-print"><Icon name="frame" size={17} /> Print / save as PDF</button>
+    </div>
+    <p class="muted small">Pages are A5. In the print dialog, turn on <strong>Background graphics</strong>; to print on A4, choose "Fit to page" or print two pages per sheet.</p>
+  </section>
+
+  <div class="pp-book" id="pp-book" aria-label="Your pixel passport, page by page"></div>
+</BaseLayout>
+
+<script define:vars={{ targets, lessonIds, stages, ranks }}>
+  window.__pp = { targets, lessonIds, stages, ranks };
+</script>
+
+<script>
+  import { load, BADGES } from '../../scripts/passport';
+  import { SCENES, ICONS, EMBLEM, ASTRONAUT, MEDAL, spriteSvg } from '../../lib/pixel';
+  import { getLocation, latText } from '../../lib/location';
+  import { getProfile } from '../../lib/profile';
+  import { avatarLayers, BACKGROUNDS } from '../../lib/avatars';
+
+  type T = { id: string; name: string; catalog: string; type: string };
+  const { targets, lessonIds, stages, ranks } = (window as any).__pp as {
+    targets: T[]; lessonIds: string[]; stages: { id: string; title: string; rank: string }[]; ranks: string[];
+  };
+
+  const PAPER = '#f3e9d2', PAPER2 = '#fbf6ea', INK = '#3b2f4a', MUTED = '#8a7d6b', DOT = '#a0413c';
+  const NAVY = '#182354', GOLD = '#f2c14e', POST = '#2e3a7a';
+  const FRAMES = [['#2f5d9e', '#16264f'], ['#e0913a', '#3a2340'], ['#c8453b', '#3d1a2a'], ['#3f7d5a', '#16352b'], ['#7a4fa0', '#2a1d4a'], ['#2b8a8a', '#123a3d']];
+  const BIG = `font-family="'Pixelify Sans', 'Silkscreen', monospace"`;
+  const SMALL = `font-family="'Silkscreen', 'Pixelify Sans', monospace"`;
+  const RANKS = ['Unstamped', 'Stargazer', 'Sky Wanderer', 'Deep-Sky Hunter', 'Night Navigator', 'Master of the Atlas'];
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  const stampDate = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' }).toUpperCase();
+
+  const store = {
+    get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } },
+    set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch {} },
+  };
+  // a passport number, made once and kept
+  let passNo = store.get('passport-no');
+  if (!passNo) {
+    const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    passNo = 'ZW-' + Array.from({ length: 6 }, () => A[(Math.random() * A.length) | 0]).join('');
+    store.set('passport-no', passNo);
+  }
+
+  /* ---------- building blocks (all in A5 millimetres: 148 × 210) ---------- */
+  const page = (inner: string, label: string, cls = '') =>
+    `<div class="pp-page ${cls}"><svg viewBox="0 0 148 210" role="img" aria-label="${esc(label)}" xmlns="http://www.w3.org/2000/svg">${inner}</svg></div>`;
+
+  /** paper with a dotted pixel border */
+  function paper() {
+    let dots = '';
+    for (let x = 6; x <= 142; x += 2.4) dots += `<rect x="${x}" y="5.4" width="1.2" height="1.2"/><rect x="${x}" y="203.4" width="1.2" height="1.2"/>`;
+    for (let y = 8; y <= 202; y += 2.4) dots += `<rect x="5.4" y="${y}" width="1.2" height="1.2"/><rect x="141.4" y="${y}" width="1.2" height="1.2"/>`;
+    return `<rect width="148" height="210" fill="${PAPER}"/><g fill="${INK}" opacity=".35" shape-rendering="crispEdges">${dots}</g>`;
+  }
+  const title = (t: string, sub?: string) =>
+    `<text x="74" y="19" text-anchor="middle" ${BIG} font-size="9" font-weight="700" fill="${DOT}">${esc(t)}</text>` +
+    (sub ? `<text x="74" y="25" text-anchor="middle" ${SMALL} font-size="2.6" fill="${MUTED}" letter-spacing=".3">${esc(sub)}</text>` : '');
+  const footer = (n: number) => `<text x="74" y="200" text-anchor="middle" ${SMALL} font-size="2.6" fill="${MUTED}">- ${n} -</text>`;
+
+  /** a dotted pixel line between two points */
+  function dots(x1: number, y1: number, x2: number, y2: number) {
+    const len = Math.hypot(x2 - x1, y2 - y1), n = Math.max(1, Math.floor(len / 2.6));
+    let out = '';
+    for (let k = 0; k <= n; k++) {
+      const x = x1 + ((x2 - x1) * k) / n, y = y1 + ((y2 - y1) * k) / n;
+      out += `<rect x="${(x - 0.6).toFixed(2)}" y="${(y - 0.6).toFixed(2)}" width="1.2" height="1.2"/>`;
+    }
+    return `<g fill="${DOT}" shape-rendering="crispEdges">${out}</g>`;
+  }
+  const node = (x: number, y: number) =>
+    `<g shape-rendering="crispEdges"><rect x="${x - 2}" y="${y - 2}" width="4" height="4" fill="${DOT}"/><rect x="${x - 1}" y="${y - 1}" width="2" height="2" fill="${PAPER}"/></g>`;
+  const icon = (name: string, cx: number, cy: number, s = 1.1) =>
+    `<rect x="${cx - 4.4 * s - 1}" y="${cy - 4.4 * s - 1}" width="${8.8 * s + 2}" height="${8.8 * s + 2}" fill="${PAPER}"/>` + spriteSvg(ICONS[name], cx - 4 * s, cy - 4 * s, s);
+
+  /** "Pleiades (Seven Sisters)" → "Pleiades"; long names cut at a word boundary */
+  function shortName(n: string, max: number) {
+    let s = n.replace(/\s*\(.*?\)\s*/g, ' ').trim();
+    if (s.length <= max) return s;
+    s = s.slice(0, max);
+    return s.slice(0, s.lastIndexOf(' ') > 6 ? s.lastIndexOf(' ') : max).trim();
+  }
+
+  const SW = 36, SH = 46; // stamp size
+  /** a pixel postage stamp: perforated edge, coloured frame, scene, caption; postmark if logged */
+  function stamp(x: number, y: number, t: T, i: number, logged?: string) {
+    const [frame, sky] = FRAMES[i % FRAMES.length];
+    let perf = '';
+    for (let k = 1.2; k < SW; k += 3) perf += `<rect x="${x + k}" y="${y - 0.8}" width="1.6" height="1.6"/><rect x="${x + k}" y="${y + SH - 0.8}" width="1.6" height="1.6"/>`;
+    for (let k = 1.2; k < SH; k += 3) perf += `<rect x="${x - 0.8}" y="${y + k}" width="1.6" height="1.6"/><rect x="${x + SW - 0.8}" y="${y + k}" width="1.6" height="1.6"/>`;
+    const scene = SCENES[t.type] ?? SCENES.Galaxy;
+    let svg =
+      `<g transform="rotate(${((i * 37) % 7) - 3} ${x + SW / 2} ${y + SH / 2})">` +
+      `<rect x="${x + 0.6}" y="${y + 0.9}" width="${SW}" height="${SH}" fill="${INK}" opacity=".18"/>` + // shadow
+      `<rect x="${x}" y="${y}" width="${SW}" height="${SH}" fill="${PAPER2}"/>` +
+      `<g fill="${PAPER}" shape-rendering="crispEdges">${perf}</g>` +
+      `<rect x="${x + 2.6}" y="${y + 2.6}" width="${SW - 5.2}" height="${SH - 5.2}" fill="${frame}"/>` +
+      `<rect x="${x + 5}" y="${y + 5}" width="26" height="26" fill="${sky}"/>` +
+      spriteSvg(scene, x + 5, y + 5, 26 / 16) +
+      `<text x="${x + SW / 2}" y="${y + 37.6}" text-anchor="middle" ${SMALL} font-size="4.4" fill="${PAPER2}">${esc(t.catalog)}</text>` +
+      `<text x="${x + SW / 2}" y="${y + 41.6}" text-anchor="middle" ${SMALL} font-size="2" fill="${PAPER2}" opacity=".85">${esc(t.type.toUpperCase())}</text>`;
+    if (logged) {
+      // over the top-right of the picture, spilling onto the paper, as a real cancellation would
+      const cx = x + SW * 0.72, cy = y + 10.5;
+      svg +=
+        `<g transform="rotate(-14 ${cx} ${cy})" fill="none" stroke="${POST}" opacity=".9">` +
+        `<circle cx="${cx}" cy="${cy}" r="7.6" fill="${PAPER2}" fill-opacity=".75" stroke-width=".7"/><circle cx="${cx}" cy="${cy}" r="6.1" stroke-width=".35"/>` +
+        `<path d="M${cx + 9} ${cy - 3} q2 -1.4 4 0 t4 0 t4 0 M${cx + 9} ${cy} q2 -1.4 4 0 t4 0 t4 0 M${cx + 9} ${cy + 3} q2 -1.4 4 0 t4 0 t4 0" stroke-width=".55"/>` +
+        `<text x="${cx}" y="${cy - 1.8}" text-anchor="middle" ${SMALL} font-size="1.9" fill="${POST}" stroke="none">LOGGED</text>` +
+        `<text x="${cx}" y="${cy + 2.4}" text-anchor="middle" ${SMALL} font-size="2.3" fill="${POST}" stroke="none">${stampDate(logged)}</text></g>`;
+    }
+    svg += '</g>';
+    const name = shortName(t.name, 18);
+    svg += `<text x="${x + SW / 2}" y="${y + SH + 5.2}" text-anchor="middle" ${SMALL} font-size="${name.length > 14 ? 2.3 : 2.7}" fill="${INK}">${esc(name)}</text>`;
+    return svg;
+  }
+
+  const holderName = () => (store.get('passport-holder') ?? '').trim() || getProfile()?.nick || '';
+
+  /* ---------- pages ---------- */
+  function cover() {
+    let stars = '';
+    for (let k = 0; k < 46; k++) {
+      const x = 10 + ((k * 53) % 128), y = 10 + ((k * 97) % 190);
+      if (y > 30 && y < 120 && x > 30 && x < 118) continue;
+      stars += `<rect x="${x}" y="${y}" width="${k % 7 ? 0.9 : 1.8}" height="${k % 7 ? 0.9 : 1.8}"/>`;
+    }
+    let border = '';
+    for (let x = 9; x <= 138; x += 3) border += `<rect x="${x}" y="8.5" width="1.5" height="1.5"/><rect x="${x}" y="200" width="1.5" height="1.5"/>`;
+    for (let y = 11.5; y <= 198; y += 3) border += `<rect x="9" y="${y}" width="1.5" height="1.5"/><rect x="137.5" y="${y}" width="1.5" height="1.5"/>`;
+    return page(
+      `<rect width="148" height="210" fill="${NAVY}"/>` +
+        `<g fill="${GOLD}" opacity=".55" shape-rendering="crispEdges">${stars}</g>` +
+        `<g fill="${GOLD}" shape-rendering="crispEdges">${border}</g>` +
+        spriteSvg(EMBLEM, 42, 38, 4) +
+        `<text x="74" y="128" text-anchor="middle" ${BIG} font-size="15" font-weight="700" fill="${GOLD}" letter-spacing="1">SKY</text>` +
+        `<text x="74" y="145" text-anchor="middle" ${BIG} font-size="15" font-weight="700" fill="${GOLD}" letter-spacing="1">PASSPORT</text>` +
+        `<text x="74" y="157" text-anchor="middle" ${SMALL} font-size="4.4" fill="${GOLD}" letter-spacing="1.2">ZENITHWARD</text>` +
+        (holderName() ? `<text x="74" y="176" text-anchor="middle" ${SMALL} font-size="2.6" fill="${GOLD}" opacity=".8" letter-spacing=".5">ISSUED TO</text><text x="74" y="183" text-anchor="middle" ${BIG} font-size="5.4" font-weight="700" fill="${GOLD}">${esc(holderName())}</text>` : "") +
+        `<text x="74" y="194" text-anchor="middle" ${SMALL} font-size="3.4" fill="${GOLD}" opacity=".85" letter-spacing=".6">No. ${esc(passNo!)}</text>`,
+      'Cover',
+      'cover',
+    );
+  }
+
+  function holder(s: Stats) {
+    const profile = getProfile();
+    const name = (store.get('passport-holder') ?? '').trim() || profile?.nick || '';
+    const loc = getLocation();
+    const field = (label: string, value: string, y: number) =>
+      `<text x="62" y="${y}" ${SMALL} font-size="2.4" fill="${MUTED}" letter-spacing=".3">${esc(label)}</text>` +
+      `<text x="62" y="${y + 6}" ${BIG} font-size="5" fill="${INK}">${esc(value)}</text>`;
+    const stat = (x: number, y: number, n: string, label: string, colour: string) =>
+      `<rect x="${x}" y="${y}" width="56" height="24" fill="${PAPER2}" stroke="${INK}" stroke-width=".4" stroke-dasharray="1.2 1.2"/>` +
+      `<text x="${x + 5}" y="${y + 13}" ${SMALL} font-size="8.6" fill="${colour}">${esc(n)}</text>` +
+      `<text x="${x + 5}" y="${y + 19.5}" ${SMALL} font-size="2.3" fill="${MUTED}">${esc(label)}</text>`;
+    const mrzName = (name || 'SKY<WATCHER').toUpperCase().replace(/[^A-Z]+/g, '<');
+    const mrz1 = `P<ZWD${mrzName}`.padEnd(34, '<').slice(0, 34);
+    const mrz2 = `${passNo!.replace('-', '')}<<${String(s.logged).padStart(2, '0')}${String(s.total)}<<${String(s.badges)}${String(BADGES.length)}`.padEnd(34, '<').slice(0, 34);
+    let photoBorder = '';
+    for (let k = 0; k <= 40; k += 2) photoBorder += `<rect x="${12 + k}" y="30" width="1" height="1"/><rect x="${12 + k}" y="79" width="1" height="1"/>`;
+    for (let k = 0; k <= 48; k += 2) photoBorder += `<rect x="12" y="${31 + k}" width="1" height="1"/><rect x="52" y="${31 + k}" width="1" height="1"/>`;
+    return page(
+      paper() +
+        title('SKY PASSPORT', 'HOLDER  ·  ZENITHWARD') +
+        `<rect x="13" y="31" width="39" height="48" fill="${profile ? BACKGROUNDS[profile.avatar.bg] ?? NAVY : NAVY}"/>` +
+        (profile ? avatarLayers(profile.avatar, 14.5, 37, 2.25) : spriteSvg(ASTRONAUT, 14.5, 37, 2.25)) +
+        `<g fill="${INK}" shape-rendering="crispEdges">${photoBorder}</g>` +
+        field('NAME', name || '________________', 36) +
+        field('PASSPORT NO.', passNo!, 50) +
+        field('ISSUED', s.issued, 64) +
+        field('HOME SKY', loc.saved ? latText(loc.lat) : 'set in the Sky Atlas', 78) +
+        `<text x="13" y="96" ${SMALL} font-size="2.4" fill="${MUTED}">PASSPORT RANK</text><text x="13" y="102.5" ${BIG} font-size="5.4" font-weight="700" fill="${DOT}">${esc(s.rank)}</text>` +
+        `<text x="80" y="96" ${SMALL} font-size="2.4" fill="${MUTED}">ROADMAP RANK</text><text x="80" y="102.5" ${BIG} font-size="5.4" font-weight="700" fill="${DOT}">${esc(s.roadRank)}</text>` +
+        stat(13, 110, `${s.logged}/${s.total}`, 'OBJECTS LOGGED', '#2f5d9e') +
+        stat(79, 110, `${s.badges}/${BADGES.length}`, 'BADGES EARNED', '#c8453b') +
+        stat(13, 138, `${s.stages}/${stages.length}`, 'ROADMAP STAGES', '#3f7d5a') +
+        stat(79, 138, `${s.lessons}/${lessonIds.length}`, 'LESSONS DONE', '#7a4fa0') +
+        `<text x="13" y="174" ${SMALL} font-size="2.4" fill="${MUTED}">HOLDER'S SIGNATURE</text>` +
+        dots(13, 182, 90, 182) +
+        `<rect x="8" y="186" width="132" height="14" fill="${PAPER2}"/>` +
+        `<text x="11" y="192" ${SMALL} font-size="3" fill="${INK}" letter-spacing=".45">${esc(mrz1)}</text>` +
+        `<text x="11" y="197.5" ${SMALL} font-size="3" fill="${INK}" letter-spacing=".45">${esc(mrz2)}</text>`,
+      'Holder page',
+    );
+  }
+
+  /** journey pages: logged stamps in date order, six per page, on a snaking dotted path */
+  function journey(logged: { t: T; i: number; date: string }[], startNo: number) {
+    const pages: string[] = [];
+    const COLS = [18, 94], ROWS = [32, 88, 144];
+    const order = [[0, 0], [1, 0], [1, 1], [0, 1], [0, 2], [1, 2]]; // snake: → ↓ ← ↓ →
+    const ICON_CYCLE = ['rocket', 'telescope', 'comet', 'moon', 'satellite'];
+    if (!logged.length) {
+      return [
+        page(
+          paper() + title('MY SKY JOURNEY', 'EVERY OBJECT YOU LOG GETS A STAMP') +
+            `<rect x="56" y="70" width="${SW}" height="${SH}" fill="none" stroke="${MUTED}" stroke-width=".5" stroke-dasharray="1.4 1.4"/>` +
+            spriteSvg(ICONS.telescope, 64, 81, 2.5, { opacity: 0.5 }) +
+            `<text x="74" y="136" text-anchor="middle" ${BIG} font-size="5" fill="${INK}">Your journey starts</text>` +
+            `<text x="74" y="143" text-anchor="middle" ${BIG} font-size="5" fill="${INK}">with your first stamp.</text>` +
+            `<text x="74" y="153" text-anchor="middle" ${SMALL} font-size="2.4" fill="${MUTED}">FIND SOMETHING IN THE SKY ATLAS TONIGHT</text>` +
+            `<text x="74" y="158" text-anchor="middle" ${SMALL} font-size="2.4" fill="${MUTED}">AND PRESS "LOG IT"</text>` +
+            footer(startNo),
+          'Journey',
+        ),
+      ];
+    }
+    for (let p = 0; p * 6 < logged.length; p++) {
+      const chunk = logged.slice(p * 6, p * 6 + 6);
+      const pos = chunk.map((_, k) => ({ x: COLS[order[k][0]], y: ROWS[order[k][1]] }));
+      let path = '', deco = '';
+      const midY = (q: { y: number }) => q.y + SH / 2;
+      // row changes run down the outside edge of the page, like a board-game track
+      const outer = (q: { x: number }) => (q.x === COLS[0] ? q.x - 6 : q.x + SW + 6);
+      const edge = (q: { x: number }) => (q.x === COLS[0] ? q.x - 1 : q.x + SW + 1);
+      // lead in from the previous page / lead out to the next
+      if (p > 0) {
+        path += dots(outer(pos[0]), 27, outer(pos[0]), midY(pos[0])) + dots(outer(pos[0]), midY(pos[0]), edge(pos[0]), midY(pos[0]));
+      }
+      for (let k = 1; k < pos.length; k++) {
+        const a = pos[k - 1], b = pos[k];
+        if (a.y === b.y) {
+          const x1 = Math.min(a.x, b.x) + SW + 2, x2 = Math.max(a.x, b.x) - 2;
+          path += dots(x1, midY(a), x2, midY(a));
+          deco += icon(ICON_CYCLE[(p * 3 + k) % ICON_CYCLE.length], (x1 + x2) / 2, midY(a) - 0.2);
+        } else {
+          const x = outer(a);
+          path += dots(edge(a), midY(a), x, midY(a)) + dots(x, midY(a), x, midY(b)) + dots(x, midY(b), edge(b), midY(b));
+          deco += node(x, (midY(a) + midY(b)) / 2);
+        }
+      }
+      const more = (p + 1) * 6 < logged.length;
+      if (more) {
+        const last = pos[pos.length - 1];
+        path += dots(edge(last), midY(last), outer(last), midY(last)) + dots(outer(last), midY(last), outer(last), 196);
+      }
+      const stamps = chunk.map((s, k) => stamp(pos[k].x, pos[k].y, s.t, s.i, s.date)).join('');
+      pages.push(
+        page(
+          paper() + title('MY SKY JOURNEY', p === 0 ? 'IN THE ORDER I FOUND THEM' : 'CONTINUED') + path + deco + stamps + footer(startNo + p),
+          `Journey, page ${p + 1}`,
+        ),
+      );
+    }
+    return pages;
+  }
+
+  function achievements(s: Stats, earned: boolean[], doneStages: Set<string>, no: number) {
+    let cells = '';
+    BADGES.forEach((b, k) => {
+      const x = 12 + (k % 2) * 64, y = 34 + Math.floor(k / 2) * 24;
+      const on = earned[k];
+      cells +=
+        spriteSvg(MEDAL, x, y, 1.55, on ? {} : { mono: '#cfc5b0' }) +
+        `<text x="${x + 21}" y="${y + 7}" ${BIG} font-size="4.2" font-weight="700" fill="${on ? INK : MUTED}">${esc(b.name)}</text>` +
+        `<text x="${x + 21}" y="${y + 11.6}" ${SMALL} font-size="2" fill="${MUTED}">${esc(b.desc.toUpperCase())}</text>` +
+        `<text x="${x + 21}" y="${y + 16.4}" ${SMALL} font-size="2.2" fill="${on ? DOT : MUTED}">${on ? 'EARNED' : 'LOCKED'}</text>`;
+    });
+    let blocks = '';
+    stages.forEach((st, k) => {
+      const x = 12 + k * 11.3, on = doneStages.has(st.id);
+      blocks += `<rect x="${x}" y="142" width="9.5" height="9.5" fill="${on ? '#3f7d5a' : PAPER2}" stroke="${on ? '#2c5a40' : MUTED}" stroke-width=".4" shape-rendering="crispEdges"/>`;
+      if (on) blocks += spriteSvg(['..w..', '.www.', 'wwwww', '.www.', '..w..'], x + 2.25, y0(142), 1);
+    });
+    function y0(y: number) { return y + 2.25; }
+    const lessonPct = lessonIds.length ? s.lessons / lessonIds.length : 0;
+    let bar = '';
+    for (let k = 0; k < 30; k++) bar += `<rect x="${12 + k * 4.1}" y="176" width="3.3" height="5" fill="${k < Math.round(lessonPct * 30) ? '#7a4fa0' : PAPER2}" stroke="${MUTED}" stroke-width=".25" shape-rendering="crispEdges"/>`;
+    return page(
+      paper() + title('ACHIEVEMENTS', `${s.badges} OF ${BADGES.length} BADGES`) + cells +
+        `<text x="12" y="134" ${BIG} font-size="5" font-weight="700" fill="${INK}">Roadmap level</text>` +
+        `<text x="136" y="134" text-anchor="end" ${SMALL} font-size="2.4" fill="${DOT}">${esc(s.roadRank.toUpperCase())} · ${s.stages}/${stages.length}</text>` +
+        blocks +
+        `<text x="12" y="170" ${BIG} font-size="5" font-weight="700" fill="${INK}">Lessons</text>` +
+        `<text x="136" y="170" text-anchor="end" ${SMALL} font-size="2.4" fill="${DOT}">${s.lessons} OF ${lessonIds.length} COMPLETE</text>` +
+        bar + footer(no),
+      'Achievements',
+    );
+  }
+
+  function stillToFind(missing: { t: T; i: number }[], no: number) {
+    if (!missing.length)
+      return page(
+        paper() + title('ATLAS COMPLETE') + spriteSvg(MEDAL, 55, 60, 3.2) +
+          `<text x="74" y="120" text-anchor="middle" ${BIG} font-size="6" fill="${INK}">Every object found.</text>` +
+          `<text x="74" y="128" text-anchor="middle" ${SMALL} font-size="2.6" fill="${MUTED}">CLEAR SKIES, ${esc((store.get('passport-holder') || 'SKYWATCHER').toUpperCase())}</text>` + footer(no),
+        'Atlas complete',
+      );
+    let cells = '';
+    missing.slice(0, 24).forEach(({ t }, k) => {
+      const x = 10 + (k % 4) * 32.5, y = 32 + Math.floor(k / 4) * 27;
+      cells +=
+        `<rect x="${x + 6}" y="${y}" width="18" height="18" fill="none" stroke="${MUTED}" stroke-width=".4" stroke-dasharray="1 1"/>` +
+        spriteSvg(SCENES[t.type] ?? SCENES.Galaxy, x + 7, y + 1, 1, { mono: '#d8cdb5' }) +
+        `<rect x="${x}" y="${y}" width="3.4" height="3.4" fill="${PAPER2}" stroke="${INK}" stroke-width=".35"/>` +
+        `<text x="${x + 15}" y="${y + 22}" text-anchor="middle" ${SMALL} font-size="3" fill="${INK}">${esc(t.catalog)}</text>` +
+        `<text x="${x + 15}" y="${y + 25}" text-anchor="middle" ${SMALL} font-size="1.7" fill="${MUTED}">${esc(shortName(t.name, 22).toUpperCase())}</text>`;
+    });
+    return page(paper() + title('STILL TO FIND', `${missing.length} OBJECTS LEFT  ·  TICK THEM OFF`) + cells + footer(no), 'Still to find');
+  }
+
+  /* ---------- assemble ---------- */
+  type Stats = { logged: number; total: number; badges: number; stages: number; lessons: number; rank: string; roadRank: string; issued: string };
+
+  function render() {
+    const p = load();
+    const loggedList = targets
+      .map((t, i) => ({ t, i, date: p[t.id]?.date }))
+      .filter((x): x is { t: T; i: number; date: string } => !!x.date)
+      .sort((a, b) => a.date.localeCompare(b.date));
+    const loggedTargets = loggedList.map((x) => x.t);
+    const earned = BADGES.map((b) => b.test(loggedTargets, targets.length));
+    let doneStages = new Set<string>(), lessonsDone: string[] = [];
+    try { doneStages = new Set(JSON.parse(store.get('roadmap-done') ?? '[]')); } catch {}
+    try { lessonsDone = JSON.parse(store.get('lessons-done') ?? '[]'); } catch {}
+    let best = -1;
+    stages.forEach((s) => { if (doneStages.has(s.id)) best = Math.max(best, ranks.indexOf(s.rank)); });
+    const n = loggedList.length;
+    const s: Stats = {
+      logged: n,
+      total: targets.length,
+      badges: earned.filter(Boolean).length,
+      stages: stages.filter((st) => doneStages.has(st.id)).length,
+      lessons: lessonIds.filter((id) => lessonsDone.includes(id)).length,
+      rank: n === 0 ? RANKS[0] : RANKS[Math.min(5, 1 + Math.floor((n / targets.length) * 4.999))],
+      roadRank: best >= 0 ? ranks[best] : 'Starting out',
+      issued: n ? stampDate(loggedList[0].date) : stampDate(new Date().toISOString()),
+    };
+    const journeyPages = journey(loggedList, 3);
+    const missing = targets.map((t, i) => ({ t, i })).filter(({ t }) => !p[t.id]);
+    const pages = [cover(), holder(s), ...journeyPages, achievements(s, earned, doneStages, 3 + journeyPages.length), stillToFind(missing, 4 + journeyPages.length)];
+    document.getElementById('pp-book')!.innerHTML = pages.join('');
+  }
+
+  const input = document.getElementById('pp-holder') as HTMLInputElement;
+  input.value = store.get('passport-holder') || getProfile()?.nick || '';
+  addEventListener('profile-change', () => { if (!store.get('passport-holder')) input.value = getProfile()?.nick || ''; render(); });
+  let t = 0;
+  input.addEventListener('input', () => { store.set('passport-holder', input.value); clearTimeout(t); t = window.setTimeout(render, 150); });
+  document.getElementById('pp-print')!.addEventListener('click', async () => { await document.fonts.ready; window.print(); });
+  addEventListener('passport:change', render);
+  addEventListener('storage', render);
+  render();
+  document.fonts?.ready.then(render);
+</script>
+
+<style>
+  .pp-intro { padding-top: 2rem; }
+  .back { font-size: 0.85rem; }
+  .pp-intro h1 { margin: 0.6rem 0 0.5rem; }
+  .pp-toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.8rem 1rem; margin: 1.4rem 0 0.6rem; }
+  .pp-name { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.8rem; color: var(--text-muted); }
+  .pp-name input { width: min(280px, 80vw); padding: 0.6rem 0.9rem; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text); font: inherit; font-size: 0.95rem; }
+  .pp-name input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+  .small { font-size: 0.8rem; }
+
+  .pp-book { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.6rem; padding: 2rem 1rem 4rem; }
+  .pp-book :global(.pp-page) {
+    width: min(420px, 92vw);
+    aspect-ratio: 148 / 210;
+    border-radius: 6px;
+    overflow: hidden;
+    box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.05);
+    transform-origin: center;
+    transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .pp-book :global(.pp-page:hover) { transform: translateY(-4px) rotate(-0.4deg); }
+  .pp-book :global(.pp-page svg) { display: block; width: 100%; height: 100%; }
+
+  @media print {
+    @page { size: A5 portrait; margin: 0; }
+    :global(html), :global(body) { background: #fff !important; }
+    :global(.site-header), :global(.site-footer), :global(.skybar), :global(#starfield), :global(.comet-progress), :global(.comet-head), :global(.reminder-banner), .pp-intro { display: none !important; }
+    :global(main) { padding: 0 !important; margin: 0 !important; }
+    .pp-book { display: block; padding: 0; }
+    .pp-book :global(.pp-page) {
+      width: 148mm; height: 210mm; aspect-ratio: auto; border-radius: 0; box-shadow: none; transform: none !important;
+      break-after: page; page-break-after: always;
+      -webkit-print-color-adjust: exact; print-color-adjust: exact;
+    }
+    .pp-book :global(.pp-page:last-child) { break-after: auto; page-break-after: auto; }
+  }
+</style>
