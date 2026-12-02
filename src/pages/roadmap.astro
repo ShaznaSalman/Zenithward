@@ -177,6 +177,7 @@ const trackLabel: Record<string, string> = { both: 'Observing + Imaging', observ
     b.addEventListener('change', () => {
       done = b.checked ? [...new Set([...done, b.dataset.done])] : done.filter((d) => d !== b.dataset.done);
       try { localStorage.setItem('roadmap-done', JSON.stringify(done)); } catch {}
+      dispatchEvent(new CustomEvent('roadmap-change'));
       renderProgress();
       if (b.checked) {
         const node = b.closest('.stage').querySelector('.node');

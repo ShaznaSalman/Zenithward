@@ -89,6 +89,7 @@ const toc = headings.filter((h) => h.depth === 2);
   btn.addEventListener('click', () => {
     done = done.includes(id) ? done.filter((d) => d !== id) : [...done, id];
     try { localStorage.setItem('lessons-done', JSON.stringify(done)); } catch {}
+    dispatchEvent(new CustomEvent('lessons-change'));
     render();
   });
   render();

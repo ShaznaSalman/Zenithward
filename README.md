@@ -189,6 +189,21 @@ Uploaded photos go to `public/images/uploads/`.
    - **Sign in with GitHub** (smoother): on Netlify, add a GitHub OAuth app under *Project configuration → Security → OAuth* (callback `https://api.netlify.com/auth/done`). On Cloudflare Pages, deploy [sveltia-cms-auth](https://github.com/sveltia/sveltia-cms-auth) as a free Worker and set `base_url:` under `backend:` in `config.yml` to its URL.
 4. Each save becomes a commit, and the host rebuilds the site in a minute or two.
 
+## Observer accounts (sign-in & sync across devices)
+
+Visitors can create an **observer ID** (nickname + pixel avatar) from the header. Without accounts it's saved in their browser. With accounts switched on, they can **sign in by email link or Google**. Their ID, sky passport, passport number, roadmap progress and completed lessons are then saved to their account and restored on any device. Progress from before signing in is merged in, not lost. The code is in `src/lib/cloud.ts`.
+
+It uses **[Supabase](https://supabase.com)** (free tier). To switch it on:
+
+1. Create a free project at supabase.com.
+2. **Database:** open *SQL Editor → New query*, paste the contents of `supabase/schema.sql`, and press *Run*. It creates the `observers` table with Row Level Security, so each person can only read and change their own row.
+3. **Sign-in links:** in *Authentication → URL Configuration*, set *Site URL* to your live address. Under *Redirect URLs*, add `http://localhost:4321/**` and `https://your-domain/**`.
+4. **Email sign-in** works straight away. Supabase's built-in email has a low hourly limit, so for a busy site add your own SMTP under *Authentication → Emails*.
+5. **Google sign-in (optional):** in *Authentication → Providers → Google*, enable it and paste a Client ID and Secret from the Google Cloud Console (APIs & Services → Credentials → OAuth client, Web application). The authorised redirect URI there is the callback URL Supabase shows you, `https://<your-project>.supabase.co/auth/v1/callback`.
+6. **Keys:** from *Project Settings → API*, copy the *Project URL* and the *anon public* key. Copy `.env.example` to `.env`, paste them in, and restart `npm run dev`. Add the same two variables in your host's environment settings (Cloudflare Pages / Netlify) for the live site.
+
+The anon key is designed to be public; Row Level Security is what protects the data. Never put the *service_role* key in the site. `.env` is git-ignored.
+
 ## Deploying (free)
 
 1. Push this folder to a GitHub repository.

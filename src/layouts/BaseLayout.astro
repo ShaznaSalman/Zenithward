@@ -98,6 +98,12 @@ const ogImage = new URL(image, Astro.site);
     <script>
       import '../scripts/fx.ts';
 
+      // Observer accounts: keep the profile, passport and progress in sync when signed in.
+      // Only when the site has Supabase keys (see .env.example); the library loads lazily.
+      if (import.meta.env.PUBLIC_SUPABASE_URL && import.meta.env.PUBLIC_SUPABASE_ANON_KEY) {
+        import('../lib/cloud').then((c) => c.startSync());
+      }
+
       // Sky-calendar reminders: deliver anything due, and keep timers for the next 24 h while a page is open.
       // Only loads the reminder code if this visitor has set any.
       const pending = (() => {

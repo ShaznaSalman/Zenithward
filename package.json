@@ -18,8 +18,10 @@
     "@astrojs/mdx": "^5.0.6",
     "@astrojs/rss": "^4.0.0",
     "@astrojs/sitemap": "^3.7.0",
+    "@supabase/supabase-js": "^2.120.0",
     "astro": "~6.4.8",
     "astronomy-engine": "^2.1.19",
+    "remark-gfm": "^4.0.1",
     "satellite.js": "^5.0.0"
   },
   "devDependencies": {
