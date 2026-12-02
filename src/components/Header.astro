@@ -44,17 +44,14 @@ const isActive = (href: string) =>
             </li>
           ))
         }
+        <!-- on small phones the passport shortcut moves from the header buttons into the menu -->
+        <li class="nav-extra"><a href="/passport/" aria-current={isActive('/passport/') ? 'page' : undefined}>Sky passport</a></li>
       </ul>
     </nav>
 
     <div class="header-actions">
-      <!-- observer ID: avatar + nickname (or the guest silhouette), filled in from localStorage -->
-      <button class="who" id="who-btn" type="button" aria-haspopup="dialog" title="Your observer ID">
-        <span class="who-av" data-who="avatar" set:html={GUEST_SVG} />
-        <span class="who-name is-guest" data-who="name">Guest</span>
-      </button>
       <a
-        class="icon-btn"
+        class="icon-btn hdr-passport"
         href="/passport/"
         title="Sky passport: your observed objects"
         aria-current={isActive('/passport/') ? 'page' : undefined}
@@ -78,6 +75,12 @@ const isActive = (href: string) =>
       <button class="icon-btn menu-btn" id="menu-toggle" type="button" aria-expanded="false" aria-controls="nav-list">
         <Icon name="menu" size={20} />
         <span class="sr-only">Menu</span>
+      </button>
+      <span class="hdr-sep" aria-hidden="true"></span>
+      <!-- observer ID at the far edge: avatar + nickname (or the guest silhouette), filled in from localStorage -->
+      <button class="who" id="who-btn" type="button" aria-haspopup="dialog" title="Your observer ID">
+        <span class="who-av" data-who="avatar" set:html={GUEST_SVG} />
+        <span class="who-name is-guest" data-who="name">Guest</span>
       </button>
     </div>
   </div>
@@ -110,6 +113,12 @@ const isActive = (href: string) =>
   addEventListener('profile-change', () => renderWho(true));
   addEventListener('storage', (e) => { if (e.key === 'zw-profile') renderWho(true); });
   who.addEventListener('click', () => dispatchEvent(new CustomEvent('open-profile')));
+  // signed in and synced (only when accounts are set up): a small green ring on the avatar
+  addEventListener('cloud-status', (e) => {
+    const st = (e as CustomEvent<{ state: string; email?: string }>).detail;
+    who.classList.toggle('is-synced', st.state === 'synced');
+    if (st.state === 'synced' && st.email) who.title = `${getProfile()?.nick ?? 'Observer'}: signed in as ${st.email}, synced`;
+  });
 
   const root = document.documentElement;
   const themeBtn = document.getElementById('theme-toggle')!;
@@ -205,9 +214,12 @@ const isActive = (href: string) =>
     padding: 0.45rem 0.85rem;
     border-radius: 999px;
     color: var(--text-muted);
-    font-size: 0.95rem;
+    font-family: var(--font-cyber);
+    font-size: 0.98rem;
     font-weight: 500;
+    letter-spacing: 0.03em;
     text-decoration: none;
+    transition: color 0.2s, background 0.2s;
   }
   .nav-list a:hover { color: var(--text); background: var(--bg-card); }
   .nav-list a[aria-current='page'] { color: var(--accent); background: var(--bg-card); }
@@ -330,6 +342,15 @@ const isActive = (href: string) =>
   }
   :global(html.menu-open) { overflow: hidden; }
 
+  /* thin divider between the tool icons and the observer ID */
+  .hdr-sep { width: 1px; height: 22px; margin: 0 0.15rem; background: var(--border); }
+  .nav-extra { display: none; }
+  @media (max-width: 640px) { .hdr-sep { display: none; } }
+  @media (max-width: 480px) {
+    .hdr-passport { display: none !important; }
+    .nav-extra { display: block; }
+  }
+
   /* observer ID chip */
   .who {
     display: inline-flex; align-items: center; gap: 0.5rem;
@@ -347,6 +368,9 @@ const isActive = (href: string) =>
     background: linear-gradient(90deg, #9db4ff, #c48bff); -webkit-background-clip: text; background-clip: text; color: transparent;
   }
   .who-name:global(.is-decoding) { text-shadow: 0 0 10px var(--accent-glow); }
+  .who.is-synced .who-av { box-shadow: 0 0 0 2px var(--success, #6ee7b7), 0 0 10px -2px var(--success, #6ee7b7); }
+  .who.is-synced { position: relative; }
+  .who.is-synced::after { content: ''; position: absolute; left: 25px; top: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--success, #6ee7b7); box-shadow: 0 0 0 2px var(--bg); }
   .who-name.is-guest { background: none; color: var(--text-muted); font-weight: 500; }
   :global(:root[data-theme='red']) .who-name { background: none; color: var(--accent); }
   @media (max-width: 640px) {

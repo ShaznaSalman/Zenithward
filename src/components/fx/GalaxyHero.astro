@@ -30,8 +30,9 @@
     <p class="hero-hint muted">Move your cursor, the galaxy follows</p>
   </div>
 
-  <a href="#journey" class="scroll-cue" aria-label="Scroll down">
-    <span></span>
+  <a href="#journey" class="scroll-cue" aria-label="Scroll down to the cosmic journey">
+    <span class="sc-label" aria-hidden="true">Scroll</span>
+    <span class="sc-track" aria-hidden="true"><span class="sc-comet"></span></span>
   </a>
 </section>
 
@@ -239,8 +240,9 @@
 <style>
   .galaxy-hero {
     position: relative;
-    min-height: calc(100vh - 64px);
-    min-height: calc(100svh - 64px);
+    /* fill the screen below the header and the sky bar (which reports its height as --skybar-h) */
+    min-height: calc(100vh - 64px - var(--skybar-h, 0px));
+    min-height: calc(100svh - 64px - var(--skybar-h, 0px));
     display: flex;
     align-items: center;
     overflow: hidden;
@@ -306,32 +308,71 @@
   .hero-actions { animation-delay: 0.5s; display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 2rem; }
   .hero-hint { animation-delay: 1.2s; font-size: 0.8rem; margin-top: 2.5rem; letter-spacing: 0.08em; }
 
+  /* scroll cue: a small label over a thin line with a comet falling down it */
   .scroll-cue {
     position: absolute;
-    left: 50%;
-    bottom: 1.75rem;
+    left: 0;
+    right: 0;
+    margin-inline: auto;
+    width: max-content;
+    /* sit at the bottom of the hero, or of the screen on arrival if the hero is taller than it */
+    top: min(calc(100% - 4.9rem), calc(100svh - 64px - var(--skybar-h, 0px) - 4.9rem));
     z-index: 2;
-    width: 26px;
-    height: 42px;
-    margin-left: -13px;
-    border: 2px solid var(--text-muted);
-    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.3rem 0.6rem;
+    text-decoration: none;
+    background: none !important;
+    animation: fade 1s 1.2s ease both;
   }
-  .scroll-cue span {
+  .sc-label {
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    letter-spacing: 0.32em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    padding-left: 0.32em; /* balance the trailing letter-spacing */
+    transition: color 0.3s;
+  }
+  .sc-track {
+    position: relative;
+    width: 1px;
+    height: 38px;
+    overflow: hidden;
+    background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--text-muted) 45%, transparent) 30%, color-mix(in srgb, var(--text-muted) 45%, transparent) 70%, transparent);
+  }
+  .sc-comet {
     position: absolute;
     left: 50%;
-    top: 8px;
-    width: 4px;
-    height: 8px;
-    margin-left: -2px;
-    border-radius: 2px;
-    background: var(--accent);
-    animation: wheel 1.8s ease-in-out infinite;
+    top: 0;
+    width: 3px;
+    height: 16px;
+    margin-left: -1.5px;
+    border-radius: 3px;
+    background: linear-gradient(to bottom, transparent, var(--accent) 70%, #fff);
+    box-shadow: 0 4px 10px 2px var(--accent-glow), 0 8px 4px -1px #fff;
+    animation: comet-fall 2.4s cubic-bezier(0.55, 0, 0.45, 1) infinite;
+  }
+  .scroll-cue:hover .sc-label, .scroll-cue:focus-visible .sc-label { color: var(--accent); }
+  .scroll-cue:hover .sc-comet { animation-duration: 1.4s; }
+  @keyframes comet-fall {
+    0% { transform: translateY(-18px); opacity: 0; }
+    20% { opacity: 1; }
+    80% { opacity: 1; }
+    100% { transform: translateY(40px); opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sc-comet { animation: none; transform: translateY(16px); }
+  }
+  /* where the hero content fills the screen there is no room for it (and scrolling is obvious) */
+  @media (max-width: 640px), (max-height: 760px) {
+    .scroll-cue { display: none; }
   }
 
   @keyframes rise { from { transform: translateY(105%); } to { transform: none; } }
   @keyframes fade { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-  @keyframes wheel { 0% { opacity: 0; transform: translateY(0); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(14px); } }
 
   /* "Move your cursor" makes no sense on touch screens, whatever their width */
   @media (hover: none), (pointer: coarse) {

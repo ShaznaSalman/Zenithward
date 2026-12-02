@@ -53,6 +53,10 @@ const iconMap = {
   const bar = document.querySelector<HTMLElement>('.skybar')!;
   const $ = (k: string) => bar.querySelector<HTMLElement>(`[data-sky="${k}"]`)!;
 
+  // let the page know how tall the bar is, so full-screen sections (the home hero) can fit below it
+  const setH = () => document.documentElement.style.setProperty('--skybar-h', bar.hidden ? '0px' : `${bar.offsetHeight}px`);
+  new ResizeObserver(setH).observe(bar);
+
   const dismissed = sessionStorage.getItem('skybar-hidden') === '1';
   if (!dismissed) {
     bar.hidden = false;
@@ -63,6 +67,7 @@ const iconMap = {
   bar.querySelector('.close')!.addEventListener('click', () => {
     bar.hidden = true;
     sessionStorage.setItem('skybar-hidden', '1');
+    setH();
   });
 
   type Mod = typeof import('../scripts/sky-now');
