@@ -1,0 +1,186 @@
+---
+/**
+ * "Observer ID" builder: a nickname plus a customisable pixel avatar, saved in this browser.
+ * Opened from the header (and the home-page greeting) with: document.getElementById('profile-dialog').showModal()
+ */
+import { BASES, ACCESSORIES, MAIN_COLOURS, SECOND_COLOURS, BACKGROUNDS } from '@lib/avatars';
+---
+
+<dialog class="pd" id="profile-dialog" aria-labelledby="pd-title">
+  <form method="dialog" class="pd-inner" id="pd-form">
+    <button class="pd-x" value="cancel" aria-label="Close">×</button>
+    <div class="pd-preview">
+      <div class="pd-avatar" id="pd-avatar"></div>
+      <p class="pd-callsign" id="pd-name" aria-live="polite">Your name</p>
+      <p class="pd-sub" id="pd-sub">Observer ID · Zenithward</p>
+      <button type="button" class="pd-random" id="pd-random">⟳ Randomise</button>
+    </div>
+
+    <div class="pd-controls">
+      <h2 id="pd-title">Your observer ID</h2>
+      <label class="pd-field">
+        <span>Nickname</span>
+        <input id="pd-nick" type="text" maxlength="18" placeholder="e.g. NebulaNomad" autocomplete="nickname" required />
+      </label>
+
+      <fieldset class="pd-group">
+        <legend>Character</legend>
+        <div class="pd-chips" data-group="base">
+          {Object.entries(BASES).map(([k, b]) => <button type="button" class="pd-chip" data-val={k}><span class="pd-mini" data-mini={k} />{b.label}</button>)}
+        </div>
+      </fieldset>
+
+      <fieldset class="pd-group">
+        <legend>Main colour</legend>
+        <div class="pd-swatches" data-group="c1">{MAIN_COLOURS.map((c, i) => <button type="button" class="pd-sw" data-val={i} style={`--c:${c}`} aria-label={`Main colour ${i + 1}`} />)}</div>
+      </fieldset>
+      <fieldset class="pd-group">
+        <legend>Second colour</legend>
+        <div class="pd-swatches" data-group="c2">{SECOND_COLOURS.map((c, i) => <button type="button" class="pd-sw" data-val={i} style={`--c:${c}`} aria-label={`Second colour ${i + 1}`} />)}</div>
+      </fieldset>
+      <fieldset class="pd-group">
+        <legend>Background</legend>
+        <div class="pd-swatches" data-group="bg">{BACKGROUNDS.map((c, i) => <button type="button" class="pd-sw" data-val={i} style={`--c:${c}`} aria-label={`Background ${i + 1}`} />)}</div>
+      </fieldset>
+      <fieldset class="pd-group">
+        <legend>Accessory</legend>
+        <div class="pd-chips" data-group="acc">{Object.entries(ACCESSORIES).map(([k, a]) => <button type="button" class="pd-chip" data-val={k}>{a.label}</button>)}</div>
+      </fieldset>
+
+      <div class="pd-actions">
+        <button class="btn" type="submit" value="save" id="pd-save">Save my ID</button>
+        <button class="btn btn-ghost" type="button" id="pd-guest" hidden>Go back to guest</button>
+      </div>
+      <p class="pd-note">Saved only in this browser: no account or sign-in. Your avatar and name also go on your <a href="/passport/print/">pixel passport</a>.</p>
+    </div>
+  </form>
+</dialog>
+
+<script>
+  import { avatarSvg, randomAvatar, type Avatar, type Base, type Accessory } from '@lib/avatars';
+  import { getProfile, saveProfile, clearProfile, decode } from '@lib/profile';
+
+  const dlg = document.getElementById('profile-dialog') as HTMLDialogElement;
+  const nick = document.getElementById('pd-nick') as HTMLInputElement;
+  const nameEl = document.getElementById('pd-name')!;
+  const preview = document.getElementById('pd-avatar')!;
+  let draft: Avatar = randomAvatar();
+
+  // tiny previews of each character in the "Character" chips
+  document.querySelectorAll<HTMLElement>('[data-mini]').forEach((el) => {
+    el.innerHTML = avatarSvg({ ...draft, base: el.dataset.mini as Base, acc: 'none' });
+  });
+
+  function paint() {
+    preview.innerHTML = avatarSvg(draft);
+    document.querySelectorAll<HTMLElement>('[data-group]').forEach((g) => {
+      const key = g.dataset.group as keyof Avatar;
+      g.querySelectorAll<HTMLElement>('[data-val]').forEach((b) => b.setAttribute('aria-pressed', String(String(draft[key]) === b.dataset.val)));
+    });
+    document.querySelectorAll<HTMLElement>('[data-mini]').forEach((el) => {
+      el.innerHTML = avatarSvg({ ...draft, base: el.dataset.mini as Base, acc: 'none' });
+    });
+  }
+
+  function open() {
+    const p = getProfile();
+    draft = p ? { ...p.avatar } : randomAvatar();
+    nick.value = p?.nick ?? '';
+    nameEl.textContent = p?.nick || 'Your name';
+    (document.getElementById('pd-guest') as HTMLButtonElement).hidden = !p;
+    document.getElementById('pd-sub')!.textContent = p ? `Observer since ${new Date(p.created).toLocaleDateString([], { month: 'long', year: 'numeric' })}` : 'Observer ID · Zenithward';
+    paint();
+    dlg.showModal();
+    setTimeout(() => nick.focus(), 50);
+  }
+  (window as any).__openProfile = open;
+  addEventListener('open-profile', open);
+
+  document.querySelectorAll<HTMLElement>('[data-group]').forEach((g) =>
+    g.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-val]');
+      if (!b) return;
+      const key = g.dataset.group as keyof Avatar;
+      const v = b.dataset.val!;
+      draft = { ...draft, [key]: key === 'base' || key === 'acc' ? (v as Base & Accessory) : Number(v) };
+      paint();
+    }),
+  );
+  document.getElementById('pd-random')!.addEventListener('click', () => { draft = randomAvatar(); paint(); });
+
+  let t = 0;
+  nick.addEventListener('input', () => {
+    clearTimeout(t);
+    t = window.setTimeout(() => decode(nameEl, nick.value.trim() || 'Your name', 450), 120);
+  });
+
+  document.getElementById('pd-form')!.addEventListener('submit', (e) => {
+    const submitter = (e as SubmitEvent).submitter as HTMLButtonElement | null;
+    if (submitter?.value !== 'save') return;
+    if (!nick.value.trim()) { e.preventDefault(); nick.focus(); return; }
+    saveProfile(nick.value, draft);
+  });
+  document.getElementById('pd-guest')!.addEventListener('click', () => {
+    if (confirm('Go back to being a guest? Your nickname and avatar will be removed from this browser.')) { clearProfile(); dlg.close(); }
+  });
+  // click on the backdrop closes
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+</script>
+
+<style>
+  .pd {
+    width: min(760px, calc(100vw - 1.5rem));
+    max-height: calc(100dvh - 2rem);
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    background: color-mix(in srgb, var(--bg) 94%, transparent);
+    color: var(--text);
+    box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.04);
+  }
+  .pd::backdrop { background: rgba(3, 5, 14, 0.7); backdrop-filter: blur(4px); }
+  .pd[open] { animation: pd-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  @keyframes pd-in { from { opacity: 0; transform: translateY(12px) scale(0.98); } }
+  .pd-inner { position: relative; display: grid; grid-template-columns: 240px 1fr; gap: 0; margin: 0; }
+  .pd-x { position: absolute; top: 0.7rem; right: 0.7rem; width: 34px; height: 34px; border-radius: 50%; border: 0; background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text-muted); font-size: 1.2rem; cursor: pointer; z-index: 2; }
+
+  .pd-preview {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem; padding: 2rem 1.2rem;
+    background: radial-gradient(ellipse at 50% 30%, rgba(143, 120, 232, 0.25), transparent 70%), color-mix(in srgb, var(--bg-card) 80%, transparent);
+    border-right: 1px solid var(--border);
+  }
+  .pd-avatar { width: 150px; height: 150px; border-radius: 18px; overflow: hidden; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 40%, transparent), 0 0 40px -8px var(--accent); image-rendering: pixelated; }
+  .pd-avatar :global(svg) { display: block; width: 100%; height: 100%; }
+  .pd-callsign { margin: 0.8rem 0 0 !important; font-family: var(--font-cyber); font-weight: 600; font-size: 1.5rem; letter-spacing: 0.02em; text-align: center; word-break: break-word; background: linear-gradient(90deg, #9db4ff, #c48bff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .pd-callsign:global(.is-decoding) { text-shadow: 0 0 12px var(--accent-glow); }
+  .pd-sub { margin: 0 !important; font-family: var(--font-mono); font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); }
+  .pd-random { margin-top: 0.6rem; padding: 0.45rem 0.9rem; border-radius: 999px; border: 1px solid var(--border); background: none; color: var(--text); font: inherit; font-size: 0.82rem; cursor: pointer; }
+  .pd-random:hover { border-color: var(--accent); color: var(--accent); }
+
+  .pd-controls { padding: 1.6rem 1.6rem 1.4rem; overflow: auto; max-height: calc(100dvh - 2rem); }
+  .pd-controls h2 { margin: 0 0 1rem; font-size: 1.5rem; }
+  .pd-field { display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.78rem; color: var(--text-muted); margin-bottom: 1rem; }
+  .pd-field input { padding: 0.65rem 0.9rem; border-radius: 12px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text); font-family: var(--font-cyber); font-size: 1.05rem; font-weight: 600; letter-spacing: 0.02em; }
+  .pd-field input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+  .pd-group { border: 0; padding: 0; margin: 0 0 0.9rem; }
+  .pd-group legend { padding: 0; margin-bottom: 0.4rem; font-family: var(--font-mono); font-size: 0.64rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); }
+  .pd-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .pd-chip { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.35rem 0.7rem 0.35rem 0.4rem; border-radius: 999px; border: 1px solid var(--border); background: none; color: var(--text); font: inherit; font-size: 0.8rem; cursor: pointer; transition: border-color 0.2s, background 0.2s; }
+  .pd-chip:not(:has(.pd-mini)) { padding-left: 0.7rem; }
+  .pd-chip[aria-pressed='true'] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 15%, transparent); }
+  .pd-mini { width: 22px; height: 22px; border-radius: 6px; overflow: hidden; display: block; }
+  .pd-mini :global(svg) { display: block; width: 100%; height: 100%; }
+  .pd-swatches { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .pd-sw { width: 28px; height: 28px; border-radius: 8px; border: 2px solid transparent; background: var(--c); cursor: pointer; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.15); transition: transform 0.15s; }
+  .pd-sw:hover { transform: scale(1.1); }
+  .pd-sw[aria-pressed='true'] { border-color: var(--text); box-shadow: 0 0 0 2px var(--accent); }
+  .pd-actions [hidden] { display: none !important; }
+  .pd-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.2rem; }
+  .pd-note { font-size: 0.76rem; color: var(--text-muted); margin: 0.9rem 0 0 !important; }
+  @media (max-width: 640px) {
+    .pd-inner { grid-template-columns: 1fr; }
+    .pd-preview { border-right: 0; border-bottom: 1px solid var(--border); padding: 1.4rem 1rem 1rem; }
+    .pd-avatar { width: 110px; height: 110px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .pd[open] { animation: none; } }
+</style>
