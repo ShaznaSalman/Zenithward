@@ -2,6 +2,7 @@
 import Icon from '@components/Icon.astro';
 import site from '@data/site.json';
 import nav from '@data/navigation.json';
+import { GUEST_SVG } from '@lib/avatars';
 
 const current = Astro.url.pathname;
 const isActive = (href: string) =>
@@ -47,6 +48,11 @@ const isActive = (href: string) =>
     </nav>
 
     <div class="header-actions">
+      <!-- observer ID: avatar + nickname (or the guest silhouette), filled in from localStorage -->
+      <button class="who" id="who-btn" type="button" aria-haspopup="dialog" title="Your observer ID">
+        <span class="who-av" data-who="avatar" set:html={GUEST_SVG} />
+        <span class="who-name is-guest" data-who="name">Guest</span>
+      </button>
       <a
         class="icon-btn"
         href="/passport/"
@@ -78,6 +84,33 @@ const isActive = (href: string) =>
 </header>
 
 <script>
+  import { avatarSvg, GUEST_SVG } from '@lib/avatars';
+  import { getProfile, guestName, decode } from '@lib/profile';
+
+  /* observer ID chip: avatar + nickname in the cyber face, or the guest silhouette */
+  const who = document.getElementById('who-btn')!;
+  const whoAv = who.querySelector<HTMLElement>('[data-who="avatar"]')!;
+  const whoName = who.querySelector<HTMLElement>('[data-who="name"]')!;
+  function renderWho(animate: boolean) {
+    const p = getProfile();
+    if (p) {
+      whoAv.innerHTML = avatarSvg(p.avatar);
+      whoName.classList.remove('is-guest');
+      who.title = `${p.nick}: your observer ID (click to edit)`;
+      if (animate) decode(whoName, p.nick);
+      else whoName.textContent = p.nick;
+    } else {
+      whoAv.innerHTML = GUEST_SVG;
+      whoName.classList.add('is-guest');
+      whoName.textContent = 'Guest';
+      who.title = `Browsing as ${guestName()}. Click to create your observer ID`;
+    }
+  }
+  renderWho(true);
+  addEventListener('profile-change', () => renderWho(true));
+  addEventListener('storage', (e) => { if (e.key === 'zw-profile') renderWho(true); });
+  who.addEventListener('click', () => dispatchEvent(new CustomEvent('open-profile')));
+
   const root = document.documentElement;
   const themeBtn = document.getElementById('theme-toggle')!;
   const menuBtn = document.getElementById('menu-toggle')!;
@@ -296,4 +329,28 @@ const isActive = (href: string) =>
     .nav-list a[aria-current='page'] { color: var(--accent); font-style: italic; }
   }
   :global(html.menu-open) { overflow: hidden; }
+
+  /* observer ID chip */
+  .who {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    height: 40px; padding: 0 0.8rem 0 0.3rem; border-radius: 999px;
+    border: 1px solid var(--border); background: color-mix(in srgb, var(--bg-card) 70%, transparent);
+    color: var(--text); font: inherit; cursor: pointer;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .who:hover { border-color: var(--accent); box-shadow: 0 0 14px -4px var(--accent); }
+  .who-av { width: 30px; height: 30px; border-radius: 50%; overflow: hidden; flex: none; image-rendering: pixelated; box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--accent) 50%, transparent); }
+  .who-av :global(svg) { display: block; width: 100%; height: 100%; }
+  .who-name {
+    max-width: 11ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-family: var(--font-cyber); font-weight: 600; font-size: 0.92rem; letter-spacing: 0.02em;
+    background: linear-gradient(90deg, #9db4ff, #c48bff); -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .who-name:global(.is-decoding) { text-shadow: 0 0 10px var(--accent-glow); }
+  .who-name.is-guest { background: none; color: var(--text-muted); font-weight: 500; }
+  :global(:root[data-theme='red']) .who-name { background: none; color: var(--accent); }
+  @media (max-width: 640px) {
+    .who { padding: 0 0.3rem; }
+    .who-name { display: none; }
+  }
 </style>

@@ -3,6 +3,7 @@ import '@styles/global.css';
 import SkyBar from '@components/SkyBar.astro';
 import Header from '@components/Header.astro';
 import Footer from '@components/Footer.astro';
+import ProfileDialog from '@components/ProfileDialog.astro';
 import Starfield from '@components/Starfield.astro';
 import site from '@data/site.json';
 
@@ -84,6 +85,7 @@ const ogImage = new URL(image, Astro.site);
       <slot />
     </main>
     <Footer />
+    <ProfileDialog />
     {
       import.meta.env.PROD && (
         <script is:inline>
