@@ -1,0 +1,424 @@
+---
+import Icon from '@components/Icon.astro';
+import { icons } from '@lib/icons';
+import { getCollection } from 'astro:content';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import GalaxyHero from '@components/fx/GalaxyHero.astro';
+import CosmicJourney from '@components/fx/CosmicJourney.astro';
+import PostCard from '@components/PostCard.astro';
+import GalleryCard from '@components/GalleryCard.astro';
+import MoonPhase from '@components/tools/MoonPhase.astro';
+import TonightVerdict from '@components/TonightVerdict.astro';
+import WorkshopCard from '@components/WorkshopCard.astro';
+import { isLive, wallDay } from '@lib/format';
+import { skyEvents } from '@lib/events';
+import toolsData from '@data/tools.json';
+import { formatDate } from '@lib/format';
+
+const posts = (await getCollection('blog', ({ data }) => !data.draft))
+  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
+  .slice(0, 3);
+
+const gallery = (await getCollection('gallery', ({ data }) => data.featured))
+  .sort((a, b) => a.data.order - b.data.order)
+  .slice(0, 4);
+
+const todayIso = new Date().toISOString().slice(0, 10);
+const workshops = (await getCollection('workshops', isLive))
+  .filter((w) => wallDay(w.data.end ?? w.data.start) >= todayIso)
+  .sort((a, b) => a.data.start.valueOf() - b.data.start.valueOf())
+  .slice(0, 2);
+
+const paths = (await getCollection('paths')).sort((a, b) => a.data.order - b.data.order);
+
+// A first version of the calendar for the HTML; the browser recalculates it live for the visitor's
+// location (visibility, countdowns) as soon as the page loads.
+const upcoming = skyEvents(new Date(), 120).slice(0, 4);
+---
+
+<BaseLayout>
+  <GalaxyHero />
+
+  <!-- Tonight -->
+  <section class="section tonight" id="tonight">
+    <div class="container" data-reveal>
+      <span class="eyebrow">Should I go out tonight?</span>
+      <TonightVerdict />
+    </div>
+    <div class="container tonight-grid">
+      <div data-reveal>
+        <span class="eyebrow">Tonight, overhead</span>
+        <MoonPhase compact />
+        <div class="deeper">
+          <a href="/learn/sun-moon/01-the-moon/"><Icon name="moon" size={16} /> The Moon in depth <span>distance, libration, coming phases, fun facts →</span></a>
+          <a href="/learn/sun-moon/02-the-sun/"><Icon name="sun" size={16} /> The Sun today <span>sunrise, twilight, golden hour, day length →</span></a>
+        </div>
+      </div>
+      <div data-reveal style="--d:1">
+        <div class="cal-head">
+          <span class="eyebrow">Coming up in the sky</span>
+          <a href="/events/">Full calendar &amp; reminders →</a>
+        </div>
+        <ul class="ev-list" id="home-events" aria-live="polite">
+          {
+            upcoming.map((e) => (
+              <li class="ev" data-kind={e.kind}>
+                <div class="ev-date" aria-hidden="true">
+                  <span class="ev-d">{e.time.getUTCDate()}</span>
+                  <span class="ev-m">{e.time.toLocaleDateString('en', { month: 'short', timeZone: 'UTC' })}</span>
+                </div>
+                <div class="ev-body">
+                  <p class="ev-meta"><span class="ev-when">{formatDate(e.time)}</span></p>
+                  <h3>{e.title}</h3>
+                  <p class="ev-detail">{e.detail}</p>
+                </div>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <CosmicJourney />
+
+  <!-- Gallery -->
+  <section class="section">
+    <div class="container wide">
+      <div class="section-header" data-reveal>
+        <div><span class="eyebrow" data-n><span class="n">i.</span> The gallery</span><h2 data-scramble>Old light, <em>new eyes</em></h2></div>
+        <a href="/gallery/">Every frame →</a>
+      </div>
+      <div class="home-bento">{gallery.map((item, i) => <GalleryCard item={item} delay={i} />)}</div>
+    </div>
+  </section>
+
+  <!-- Atlas + Roadmap feature panels -->
+  <section class="section">
+    <div class="container wide features">
+      <a class="feature atlas-feature" href="/atlas/" data-reveal="left" data-tilt="5">
+        <div class="feature-bg" style="background-image:url('/images/space/deep-field.jpg')"></div>
+        <svg class="mini-dome" viewBox="-60 -60 120 120" aria-hidden="true">
+          <circle r="50" class="md-ring" />
+          <circle r="33" class="md-ring dashed" />
+          <circle r="16" class="md-ring dashed" />
+          <g class="md-spin">
+            <circle cx="20" cy="-14" r="2" class="md-star" />
+            <circle cx="-26" cy="8" r="1.6" class="md-star" />
+            <circle cx="8" cy="30" r="1.8" class="md-star" />
+            <circle cx="-10" cy="-34" r="1.4" class="md-star" />
+            <circle cx="36" cy="18" r="1.2" class="md-star" />
+          </g>
+          <text y="-53" class="md-n">N</text>
+        </svg>
+        <div class="feature-body">
+          <span class="eyebrow">Sky Atlas</span>
+          <h2>What's <em>up</em> tonight?</h2>
+          <p>
+            22 showpiece targets with real coordinates, step-by-step star-hops and a live sky chart for your exact
+            location. Scrub through the night and watch the sky turn.
+          </p>
+          <span class="btn">Open the atlas →</span>
+        </div>
+      </a>
+
+      <a class="feature roadmap-feature" href="/roadmap/" data-reveal="right" data-tilt="5">
+        <div class="feature-bg" style="background-image:url('/images/space/milky-way-panorama.jpg')"></div>
+        <svg class="mini-road" viewBox="-16 -14 338 150" aria-hidden="true">
+          <defs>
+            <linearGradient id="mr-grad" x1="10" y1="0" x2="290" y2="0" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stop-color="#6f8dff" />
+              <stop offset="0.5" stop-color="#9a8cff" />
+              <stop offset="1" stop-color="#c77dff" />
+            </linearGradient>
+          </defs>
+          <path d="M10 100 C 50 100, 50 40, 80 40 S 120 90, 150 80 S 190 20, 220 25 S 270 70, 290 15" class="mr-line" />
+          {
+            // the same stages (and icons) as the roadmap: eyes → binoculars → telescope → camera → deep sky
+            [
+              [10, 100, 'eye', 'Naked eye'],
+              [80, 40, 'binoculars', 'Binoculars'],
+              [150, 80, 'telescope', 'Telescope'],
+              [220, 25, 'camera', 'Camera'],
+              [290, 15, 'galaxy', 'Deep sky'],
+            ].map(([x, y, icon, label], i) => (
+              <g class="mr-stop" style={`--d:${i * 0.35}s; --c:${['#6f8dff', '#8590ff', '#9a8cff', '#b285ff', '#c77dff'][i]}`} transform={`translate(${x} ${y})`}>
+                <circle r="12.5" class="mr-node" />
+                <svg x="-8" y="-8" width="16" height="16" viewBox="0 0 24 24" class="mr-icon" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                  <Fragment set:html={icons[icon as keyof typeof icons]} />
+                </svg>
+                <text y={Number(y) > 60 ? 27 : -18} class="mr-label">{label}</text>
+              </g>
+            ))
+          }
+        </svg>
+        <div class="feature-body">
+          <span class="eyebrow">Learning roadmap</span>
+          <h2>From <em>stargazer</em> to astrophotographer</h2>
+          <p>
+            Eleven stages with skills, gear and milestone challenges, from your first constellation to narrowband imaging
+            and real citizen science. Track your progress and rank up.
+          </p>
+          <span class="btn">View the roadmap →</span>
+        </div>
+      </a>
+    </div>
+  </section>
+
+  <!-- Learn -->
+  <section class="section">
+    <div class="container">
+      <div class="section-header" data-reveal>
+        <div><span class="eyebrow" data-n><span class="n">ii.</span> Learn</span><h2 data-scramble>From <em>first light</em> to final image</h2></div>
+        <a href="/learn/">All lessons →</a>
+      </div>
+      <ol class="path-line">
+        {
+          paths.map((p, i) => (
+            <li data-reveal style={`--d:${i}`}>
+              <a class="path-step" href={`/learn/#${p.id}`}>
+                <span class="path-node"><Icon name={p.data.icon} size={22} /></span>
+                <span class="eyebrow">
+                  Step {i + 1} · {p.data.level}
+                </span>
+                <h3>{p.data.title}</h3>
+                <p class="muted">{p.data.description}</p>
+              </a>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+
+  <!-- Tools -->
+  <section class="section">
+    <div class="container">
+      <div class="section-header" data-reveal>
+        <div><span class="eyebrow" data-n><span class="n">iii.</span> Instruments</span><h2 data-scramble>Plan the night <em>before it falls</em></h2></div>
+        <a href="/tools/">All tools →</a>
+      </div>
+      <div class="grid">
+        {
+          toolsData.tools.map((t, i) => (
+            <a class="card tool-card" href={`/tools/${t.slug}/`} data-reveal style={`--d:${i}`}>
+              <div class="card-body">
+                <div class="tool-icon"><Icon name={t.icon} size={30} /></div>
+                <h3>{t.title}</h3>
+                <p>{t.description}</p>
+              </div>
+            </a>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- Workshops: only shown when something is coming up -->
+  {
+    workshops.length > 0 && (
+      <section class="section">
+        <div class="container">
+          <div class="section-header" data-reveal>
+            <div><span class="eyebrow" data-n><span class="n">iv.</span> Workshops</span><h2 data-scramble>Come out <em>with us</em></h2></div>
+            <a href="/workshops/">All workshops →</a>
+          </div>
+          <div class="ws-home">{workshops.map((w, i) => <WorkshopCard workshop={w} delay={i} />)}</div>
+        </div>
+      </section>
+    )
+  }
+
+  <!-- Blog -->
+  <section class="section">
+    <div class="container">
+      <div class="section-header" data-reveal>
+        <div><span class="eyebrow" data-n><span class="n">{workshops.length > 0 ? 'v.' : 'iv.'}</span> The logbook</span><h2 data-scramble>Notes from <em>the eyepiece</em></h2></div>
+        <a href="/blog/">All posts →</a>
+      </div>
+      <div class="grid">
+        {
+          posts.map((post, i) => (
+            <div data-reveal style={`--d:${i}`}>
+              <PostCard post={post} />
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  // The sky calendar, recalculated live for the visitor's location, with reminders.
+  // Refreshes every 15 minutes, when the tab comes back into view, and when the location changes.
+  const list = document.getElementById('home-events');
+  if (list) {
+    let stop: (() => void) | undefined;
+    let last = 0;
+    const load = async () => {
+      last = Date.now();
+      const ui = await import('../scripts/events-ui');
+      const events = ui.eventsFor(120);
+      const iss = await ui.issEvent().catch(() => null);
+      if (iss) events.push(iss);
+      events.sort((a, b) => a.time.valueOf() - b.time.valueOf());
+      const shown = events.slice(0, 4);
+      list.innerHTML = shown.map((e) => ui.cardHtml(e, { compact: true })).join('');
+      stop?.();
+      stop = ui.enhance(list, shown);
+    };
+    'requestIdleCallback' in window ? requestIdleCallback(load, { timeout: 2000 }) : setTimeout(load, 800);
+    setInterval(() => { if (!document.hidden) load(); }, 15 * 60_000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - last > 5 * 60_000) load(); });
+    addEventListener('atlas-location', load);
+  }
+</script>
+
+<style>
+  .tonight { padding-top: 2rem; scroll-margin-top: 64px; }
+  .tonight-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+  .deeper { display: grid; gap: 0.6rem; margin-top: 0.9rem; }
+  .deeper a {
+    display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 0.6rem;
+    padding: 0.75rem 1rem; border-radius: var(--radius-sm); border: 1px solid var(--border);
+    background: var(--bg-card); color: var(--text); text-decoration: none; font-weight: 600; font-size: 0.95rem;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+  .deeper a:hover { border-color: var(--accent); transform: translateX(3px); }
+  .deeper a :global(.icon) { color: var(--accent); grid-row: span 2; }
+  .deeper span { grid-column: 2; font-weight: 400; font-size: 0.8rem; color: var(--text-muted); }
+  .cal-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
+  .cal-head a { font-size: 0.85rem; }
+
+  .home-bento {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: 2fr 1fr 1fr;
+    grid-template-rows: clamp(240px, 19vw, 360px) clamp(240px, 19vw, 360px);
+  }
+  .home-bento > :global(:nth-child(1)) { grid-row: span 2; }
+  .home-bento > :global(:nth-child(4)) { grid-column: span 2; }
+
+  .path-line {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1.25rem;
+    position: relative;
+  }
+  .path-line::before {
+    content: '';
+    position: absolute;
+    top: 28px;
+    left: 28px;
+    right: 28px;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2), transparent);
+    opacity: 0.5;
+  }
+  .path-step { display: block; color: inherit; text-decoration: none; position: relative; }
+  .path-node {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    color: var(--accent);
+    background: var(--bg-elev);
+    border: 1px solid var(--accent);
+    box-shadow: 0 0 22px var(--accent-glow);
+    margin-bottom: 1rem;
+    transition: transform 0.3s;
+  }
+  .path-step:hover .path-node { transform: scale(1.12) rotate(-8deg); }
+  .path-step h3 { margin: 0.2rem 0 0.4rem; }
+  .path-step p { font-size: 0.92rem; margin: 0; }
+  .path-step:hover h3 { color: var(--accent); }
+
+  .features { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+  .feature {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-height: 460px;
+    padding: 2rem;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    overflow: hidden;
+    color: var(--text);
+    text-decoration: none;
+    isolation: isolate;
+  }
+  .feature:hover { border-color: var(--accent); text-decoration: none; }
+  .feature-bg {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    background-size: cover;
+    background-position: center;
+    transition: transform 1.4s cubic-bezier(0.2, 0.7, 0.1, 1);
+  }
+  .feature::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(
+      0deg,
+      color-mix(in srgb, var(--bg) 97%, transparent) 25%,
+      color-mix(in srgb, var(--bg) 55%, transparent) 70%,
+      color-mix(in srgb, var(--bg) 35%, transparent)
+    );
+  }
+  .feature:hover .feature-bg { transform: scale(1.08); }
+  .feature-body h2 { margin: 0.3rem 0 0.75rem; font-size: clamp(1.6rem, 2.6vw, 2.3rem); }
+  .feature-body p { color: var(--text-muted); max-width: 52ch; }
+  .feature-body .btn { margin-top: 0.5rem; }
+  .mini-dome { position: absolute; top: 1.5rem; right: 1.5rem; width: 150px; }
+  .md-ring { fill: none; stroke: color-mix(in srgb, var(--accent) 45%, transparent); stroke-width: 0.8; }
+  .md-ring.dashed { stroke-dasharray: 2 3; stroke-width: 0.5; }
+  .md-spin { animation: spin 40s linear infinite; transform-origin: 0 0; }
+  .md-star { fill: #fff; filter: drop-shadow(0 0 2px var(--accent)); }
+  :global(:root[data-theme='red']) .md-star { fill: var(--accent); }
+  .md-n { fill: var(--accent); font-size: 7px; text-anchor: middle; font-weight: 700; }
+  .mini-road { position: absolute; top: 1.2rem; right: 1.2rem; width: 290px; }
+  .mr-line { fill: none; stroke: url(#mr-grad); stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 500; stroke-dashoffset: 500; animation: draw 3s ease forwards infinite alternate; filter: drop-shadow(0 0 5px rgba(154, 140, 255, 0.75)); }
+  .mr-node { fill: var(--bg-elev); stroke: var(--c); stroke-width: 1.6; animation: road-ignite 3s ease infinite alternate; animation-delay: var(--d); }
+  .mr-icon { color: var(--c); animation: ignite-icon 3s ease infinite alternate; animation-delay: var(--d); }
+  .mr-label { fill: var(--text-muted); font-family: var(--font-mono); font-size: 8.5px; letter-spacing: 0.08em; text-anchor: middle; text-transform: uppercase; opacity: 0.85; }
+  .mr-stop { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--c) 60%, transparent)); }
+  .mr-label { fill: color-mix(in srgb, var(--c) 55%, var(--text-muted)); }
+  @keyframes road-ignite { 0%, 40% { fill: var(--bg-elev); } 70%, 100% { fill: var(--c); } }
+  :global(:root[data-theme='red']) .mr-stop { --c: var(--accent) !important; }
+  :global(:root[data-theme='red']) .mr-line { stroke: var(--accent); filter: none; }
+  @keyframes ignite-icon { 0%, 40% { color: var(--c); } 70%, 100% { color: var(--bg); } }
+  @media (prefers-reduced-motion: reduce) { .mr-node, .mr-icon { animation: none; } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  @keyframes ignite { 0%, 40% { fill: var(--bg-elev); } 70%, 100% { fill: var(--accent); } }
+
+  .ws-home { display: grid; gap: 1rem; }
+  .tool-icon { color: var(--accent); line-height: 0; margin-bottom: 1.1rem; transition: transform 0.3s; }
+  .tool-card:hover .tool-icon { transform: scale(1.15) rotate(-6deg); }
+
+  @media (max-width: 900px) {
+    .features { grid-template-columns: 1fr; }
+    .mini-road { width: 200px; }
+    .mini-dome { width: 110px; }
+    .tonight-grid { grid-template-columns: 1fr; }
+    .home-bento { grid-template-columns: 1fr 1fr; grid-template-rows: 300px 220px 220px; }
+    .home-bento > :global(:nth-child(1)) { grid-column: span 2; grid-row: auto; }
+    .home-bento > :global(:nth-child(4)) { grid-column: auto; }
+    .path-line { grid-template-columns: 1fr 1fr; }
+    .path-line::before { display: none; }
+  }
+  @media (max-width: 560px) {
+    .home-bento { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-rows: 260px; }
+    .home-bento > :global(*) { grid-column: auto !important; }
+    .path-line { grid-template-columns: 1fr; }
+  }
+</style>
