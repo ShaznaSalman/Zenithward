@@ -1,0 +1,64 @@
+---
+/**
+ * A row of YouTube videos for lessons. Each one shows a thumbnail and only loads the real player
+ * (from youtube-nocookie.com) when it is clicked, so lessons stay fast and nothing from YouTube runs
+ * until the reader asks for it.
+ *
+ * <Videos videos={[{ id: 'eQ3IP60Fj9c', title: 'How To Use Any Telescope', channel: 'LearnToStargaze', note: '…' }]} />
+ *
+ * Only add videos whose owners allow embedding (check https://www.youtube.com/oembed?url=…).
+ */
+interface Video { id: string; title: string; channel: string; note?: string }
+interface Props { videos: Video[] }
+const { videos } = Astro.props;
+---
+
+<div class="vids">
+  {
+    videos.map((v) => (
+      <figure class="vid">
+        <button type="button" class="vid-play" data-id={v.id} data-title={v.title} aria-label={`Play video: ${v.title}`}>
+          <img src={`https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`} alt="" loading="lazy" decoding="async" width="480" height="360" />
+          <span class="vid-btn" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22"><path d="M8 5.5v13l11-6.5z" fill="currentColor" /></svg>
+          </span>
+        </button>
+        <figcaption>
+          <a href={`https://www.youtube.com/watch?v=${v.id}`} target="_blank" rel="noopener">{v.title}</a>
+          <span class="vid-ch">{v.channel} · YouTube</span>
+          {v.note && <span class="vid-note">{v.note}</span>}
+        </figcaption>
+      </figure>
+    ))
+  }
+</div>
+
+<script>
+  document.addEventListener('click', (e) => {
+    const btn = (e.target as Element | null)?.closest<HTMLButtonElement>('.vid-play');
+    if (!btn) return;
+    const frame = document.createElement('iframe');
+    frame.src = `https://www.youtube-nocookie.com/embed/${btn.dataset.id}?autoplay=1&rel=0`;
+    frame.title = btn.dataset.title ?? 'YouTube video';
+    frame.allow = 'accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen';
+    frame.allowFullscreen = true;
+    frame.className = 'vid-frame';
+    btn.replaceWith(frame);
+  });
+</script>
+
+<style>
+  .vids { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; margin: 1.2rem 0 2rem; }
+  .vid { margin: 0 !important; display: flex; flex-direction: column; border-radius: 14px; border: 1px solid var(--border); background: var(--bg-card); overflow: hidden; }
+  .vid-play, .vid :global(.vid-frame) { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; padding: 0; border: 0; background: #000; cursor: pointer; }
+  .vid-play img { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0.85; transition: opacity 0.25s, transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); margin: 0 !important; border-radius: 0 !important; }
+  .vid-play:hover img, .vid-play:focus-visible img { opacity: 1; transform: scale(1.03); }
+  .vid-btn { position: absolute; inset: 0; margin: auto; width: 54px; height: 54px; display: grid; place-items: center; border-radius: 50%; color: #fff; background: color-mix(in srgb, var(--accent) 80%, #000); box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 25%, transparent), 0 10px 30px -8px #000; transition: transform 0.2s; }
+  .vid-play:hover .vid-btn { transform: scale(1.08); }
+  .vid figcaption { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.8rem 0.95rem 0.95rem; }
+  .vid figcaption a { font-weight: 600; font-size: 0.92rem; line-height: 1.35; color: var(--text); text-decoration: none; }
+  .vid figcaption a:hover { color: var(--accent); }
+  .vid-ch { font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+  .vid-note { font-size: 0.82rem; line-height: 1.5; color: var(--text-muted); }
+  :global(:root[data-theme='red']) .vid-play img { filter: grayscale(1) sepia(1) hue-rotate(-50deg) saturate(3) brightness(0.55); }
+</style>

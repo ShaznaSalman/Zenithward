@@ -1,0 +1,64 @@
+---
+title: "Mounts: Alt-Az, Dobsonian and Equatorial (and Setting One Up Near the Equator)"
+description: "The part that holds the telescope matters as much as the optics. How each kind of mount moves, and how to set up an equatorial mount when Polaris sits only a few degrees above your horizon."
+path: telescopes
+order: 3
+minutes: 12
+---
+
+import Videos from '@components/learn/Videos.astro';
+
+## Why the mount matters
+
+A shaky mount ruins the view through even the best optics. At 100× every tiny wobble is magnified 100 times, and the stars bounce for seconds every time you touch the focuser. When comparing two telescopes, **pick the one with the steadier mount** over the one with slightly bigger optics.
+
+## The three kinds you'll meet
+
+| Mount | How it moves | Pros | Cons |
+| --- | --- | --- | --- |
+| **Alt-azimuth (alt-az)** | Up–down and left–right, like a camera tripod | Intuitive, quick to set up | Light versions can wobble |
+| **Dobsonian** | Alt-az on a low wooden or tabletop base | Very stable, cheap, simple | Needs a table or the ground |
+| **Equatorial (EQ)** | One axis turns parallel to the Earth's axis | Follows stars with one knob, can add a motor | Heavier, needs aligning, eyepiece ends up in odd places |
+
+For looking, an **alt-az or Dobsonian** is easiest. You need an **equatorial** mount (or a star tracker) if you want long-exposure photos, because only it can follow the sky smoothly.
+
+## How an equatorial mount works
+
+The sky appears to turn around a point near **Polaris**, the North Star. An equatorial mount has one axis, the **polar axis** or **right ascension (RA) axis**, that you point at that spot. Once it's aligned, turning just the RA knob keeps an object in view as the Earth rotates.
+
+The tilt of that axis above the horizon must equal **your latitude**.
+
+| Place | Latitude |
+| --- | --- |
+| Galle | 6.0° N |
+| Colombo | 6.9° N |
+| Kandy | 7.3° N |
+| Nuwara Eliya | 7.0° N |
+| Trincomalee | 8.6° N |
+| Jaffna | 9.7° N |
+
+## Setting up an EQ mount, step by step
+
+1. **Set up the tripod** on firm ground and make it **level**. Many tripods have a small bubble level.
+2. **Set the latitude scale** on the side of the mount to your latitude: about **7°** for most of Sri Lanka.
+3. **Point the polar axis due north.** Use a phone compass: in Sri Lanka magnetic north is within a couple of degrees of true north, which is close enough for looking. Most tripods have one leg marked "N" to help.
+4. **Attach the counterweight first**, then the telescope. This stops the mount swinging round unexpectedly.
+5. **Balance the RA axis.** Loosen the RA lock and slide the counterweight until the telescope stays put in any position.
+6. **Balance the declination axis.** Loosen the Dec lock and slide the tube in its rings until it doesn't tip either way.
+7. **Fit the slow-motion cables** (the bendy knobs) and lock both axes lightly.
+8. **Rotate the tube in its rings** so the eyepiece points somewhere you can reach comfortably.
+
+## The Sri Lanka twist: Polaris is very low
+
+From Europe, Polaris sits 50° up. From Sri Lanka it's only **6–10° above the northern horizon**: often lost in haze, trees or city glow, and sometimes not visible at all.
+
+- **For looking:** a compass and the latitude scale are plenty. Small errors just mean nudging the Dec knob now and then.
+- **For photos:** you need better. Use a polar-alignment app on your phone, the "drift" method, or a tracker or GoTo mount with alignment software that doesn't need to see Polaris.
+- **Check the latitude scale goes low enough.** Some mounts are designed for higher latitudes and won't tilt down to 7°. If the bolt runs out, **shorten the north leg of the tripod** to tilt the whole mount down a few degrees.
+
+## Watch
+
+<Videos videos={[
+  { id: 'HocX2lqznWw', title: 'Telescope Setup, Polar Alignment, and Use for Beginners', channel: 'Astro Tourguide', note: 'A complete walkthrough with a brand-new equatorial telescope.' },
+  { id: 'YjvDNMmdMOI', title: 'How to Polar Align Your Equatorial Mount!', channel: 'Agena Astro', note: 'Polar alignment explained clearly. Remember: from Sri Lanka, set the scale to about 7°.' },
+]} />

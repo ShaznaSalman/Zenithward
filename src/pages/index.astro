@@ -188,6 +188,23 @@ const upcoming = skyEvents(new Date(), 120).slice(0, 4);
           ))
         }
       </ol>
+      <div class="gear-strip" data-reveal>
+        <div class="gear-intro">
+          <span class="gear-icon"><Icon name="telescope" size={26} /></span>
+          <div>
+            <h3>New to gear?</h3>
+            <p class="muted">Step-by-step guides with videos: what to buy, how to set it up, and how to use it.</p>
+          </div>
+        </div>
+        <ul class="gear-links">
+          <li><a href="/learn/telescopes/02-binoculars-first/">Binoculars first</a></li>
+          <li><a href="/learn/telescopes/04-your-first-night-with-a-telescope/">First night with a telescope</a></li>
+          <li><a href="/learn/telescopes/05-eyepieces-and-magnification/">Eyepieces &amp; magnification</a></li>
+          <li><a href="/learn/telescopes/03-mounts-and-setting-up/">Mounts &amp; setup</a></li>
+          <li><a href="/learn/telescopes/07-kson-telescopes-in-sri-lanka/" class="is-hl">Kson telescopes in Sri Lanka</a></li>
+          <li><a href="/learn/astrophotography/03-cameras-and-star-trackers/">Cameras &amp; star trackers</a></li>
+        </ul>
+      </div>
     </div>
   </section>
 
@@ -300,6 +317,16 @@ const upcoming = skyEvents(new Date(), 120).slice(0, 4);
   .home-bento > :global(:nth-child(1)) { grid-row: span 2; }
   .home-bento > :global(:nth-child(4)) { grid-column: span 2; }
 
+  .gear-strip { display: grid; grid-template-columns: minmax(240px, 0.8fr) 1.6fr; gap: 1.2rem 2rem; align-items: center; margin-top: 2.2rem; padding: 1.3rem 1.5rem; border-radius: 18px; border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border)); background: radial-gradient(ellipse at 0% 50%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 60%), var(--bg-card); }
+  .gear-intro { display: flex; gap: 0.9rem; align-items: flex-start; }
+  .gear-icon { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+  .gear-intro h3 { margin: 0 0 0.25rem; }
+  .gear-intro p { margin: 0; font-size: 0.9rem; }
+  .gear-links { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .gear-links a { display: inline-block; padding: 0.45rem 0.85rem; border-radius: 999px; border: 1px solid var(--border); color: var(--text); text-decoration: none; font-size: 0.86rem; transition: border-color 0.2s, color 0.2s, background 0.2s; }
+  .gear-links a:hover { border-color: var(--accent); color: var(--accent); }
+  .gear-links a.is-hl { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+  @media (max-width: 800px) { .gear-strip { grid-template-columns: 1fr; } }
   .path-line {
     list-style: none;
     padding: 0;

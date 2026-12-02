@@ -1,0 +1,118 @@
+---
+/**
+ * Eyepiece magnification calculator for the Gear lessons. Pick a telescope (common Kson models sold
+ * in Sri Lanka, or your own numbers), an eyepiece and a Barlow, and it shows the magnification, field
+ * of view, exit pupil and whether that power is actually useful.
+ */
+const scopes = [
+  { id: 'kta70060', name: 'Kson KTA 70060U (60 mm refractor)', ap: 60, fl: 700 },
+  { id: 'kte80095', name: 'Kson KTE 80095U (95 mm reflector)', ap: 95, fl: 800 },
+  { id: 'kdb640102', name: 'Kson KDB 640102 (102 mm tabletop Dob)', ap: 102, fl: 640 },
+  { id: 'kte900114', name: 'Kson KTE 900114EQ (114 mm reflector)', ap: 114, fl: 900 },
+  { id: 'kte900135', name: 'Kson KTE 900135 (135 mm reflector)', ap: 135, fl: 900 },
+  { id: 'dob200', name: '8-inch Dobsonian (200 mm)', ap: 200, fl: 1200 },
+  { id: 'custom', name: 'My own telescope…', ap: 80, fl: 600 },
+];
+const eyepieces = [32, 25, 20, 15, 12, 10, 9, 6, 4];
+---
+
+<div class="mc" data-mag-calc>
+  <div class="mc-in">
+    <label class="mc-f mc-wide">
+      <span>Telescope</span>
+      <select data-k="scope">
+        {scopes.map((s, i) => <option value={s.id} data-ap={s.ap} data-fl={s.fl} selected={i === 1}>{s.name}</option>)}
+      </select>
+    </label>
+    <label class="mc-f"><span>Aperture (mm)</span><input type="number" data-k="ap" min="20" max="600" value="95" inputmode="numeric" /></label>
+    <label class="mc-f"><span>Focal length (mm)</span><input type="number" data-k="fl" min="100" max="4000" value="800" inputmode="numeric" /></label>
+    <label class="mc-f">
+      <span>Eyepiece</span>
+      <select data-k="ep">{eyepieces.map((e) => <option value={e} selected={e === 25}>{e} mm</option>)}</select>
+    </label>
+    <label class="mc-f">
+      <span>Barlow</span>
+      <select data-k="barlow"><option value="1">None</option><option value="2">2×</option><option value="3">3×</option></select>
+    </label>
+  </div>
+
+  <div class="mc-out" aria-live="polite">
+    <div class="mc-big"><span class="mc-num" data-o="mag">32×</span><span class="mc-lbl">magnification</span></div>
+    <dl class="mc-stats">
+      <div><dt>Field of view</dt><dd data-o="fov">1.6°</dd></div>
+      <div><dt>Exit pupil</dt><dd data-o="exit">3.0 mm</dd></div>
+      <div><dt>Useful maximum</dt><dd data-o="max">190×</dd></div>
+    </dl>
+    <div class="mc-moon" aria-hidden="true"><span class="mc-disc" data-o="disc"></span></div>
+    <p class="mc-verdict" data-o="verdict"></p>
+  </div>
+  <p class="mc-foot">Field of view assumes a typical 50° eyepiece (Kellner or Plössl). Useful maximum ≈ 2 × aperture in mm, and on most nights the air limits you to about 150–200×.</p>
+</div>
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>('[data-mag-calc]')) {
+    const $ = (k: string) => root.querySelector<HTMLInputElement & HTMLSelectElement>(`[data-k="${k}"]`)!;
+    const out = (k: string) => root.querySelector<HTMLElement>(`[data-o="${k}"]`)!;
+    const scope = $('scope'), ap = $('ap'), fl = $('fl'), ep = $('ep'), barlow = $('barlow');
+
+    const render = () => {
+      const A = Math.max(1, +ap.value || 0), F = Math.max(1, +fl.value || 0);
+      const mag = (F / +ep.value) * +barlow.value;
+      const fov = 50 / mag, exit = A / mag, max = 2 * A;
+      out('mag').textContent = `${Math.round(mag)}×`;
+      out('fov').textContent = fov >= 1 ? `${fov.toFixed(1)}°` : `${Math.round(fov * 60)}′`;
+      out('exit').textContent = `${exit.toFixed(1)} mm`;
+      out('max').textContent = `${Math.round(max)}×`;
+      // how big the full Moon (0.52°) looks inside the eyepiece circle
+      out('disc').style.setProperty('--s', String(Math.min(1.6, 0.52 / fov)));
+      let v: string, tone: string;
+      if (mag > max) [v, tone] = [`Too much. Above ${Math.round(max)}× this telescope only shows a bigger blur, whatever the box says.`, 'bad'];
+      else if (mag > 180) [v, tone] = ['Only on very steady nights, for the Moon, planets and double stars.', 'warn'];
+      else if (exit > 7) [v, tone] = ['Exit pupil wider than your eye can open, so some light is wasted. Try a shorter eyepiece.', 'warn'];
+      else if (mag < 50) [v, tone] = ['Low power: the widest, brightest view. Start here to find things, then for star clusters, the Milky Way and the whole Moon.', 'good'];
+      else if (mag < 120) [v, tone] = ['Medium power: craters on the Moon, Saturn\'s rings, Jupiter\'s cloud bands and moons.', 'good'];
+      else [v, tone] = ['High power: planet detail on steady nights. Focus carefully.', 'good'];
+      const verdict = out('verdict');
+      verdict.textContent = v;
+      verdict.dataset.tone = tone;
+    };
+
+    scope.addEventListener('change', () => {
+      const o = scope.selectedOptions[0];
+      if (scope.value !== 'custom') { ap.value = o.dataset.ap!; fl.value = o.dataset.fl!; }
+      render();
+    });
+    for (const el of [ap, fl]) el.addEventListener('input', () => { scope.value = 'custom'; render(); });
+    for (const el of [ep, barlow]) el.addEventListener('change', render);
+    render();
+  }
+</script>
+
+<style>
+  .mc { margin: 1.4rem 0 2rem; padding: 1.2rem; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border)); background: radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 60%), var(--bg-card); }
+  .mc-in { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.7rem; }
+  .mc-wide { grid-column: 1 / -1; }
+  .mc-f { display: flex; flex-direction: column; gap: 0.3rem; }
+  .mc-f span { font-family: var(--font-mono); font-size: 0.64rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); }
+  .mc-f input, .mc-f select { width: 100%; min-width: 0; padding: 0.5rem 0.65rem; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; font-size: 0.9rem; }
+  .mc-f input:focus, .mc-f select:focus { outline: none; border-color: var(--accent); }
+  .mc-out { display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: 'big stats moon' 'verdict verdict verdict'; align-items: center; gap: 0.8rem 1.4rem; margin-top: 1.1rem; padding-top: 1.1rem; border-top: 1px solid var(--border); }
+  .mc-big { grid-area: big; display: flex; flex-direction: column; }
+  .mc-num { font-family: var(--font-cyber); font-weight: 700; font-size: 2.6rem; line-height: 1; color: var(--accent); }
+  .mc-lbl { font-family: var(--font-mono); font-size: 0.64rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); }
+  .mc-stats { grid-area: stats; display: flex; flex-wrap: wrap; gap: 0.5rem 1.4rem; margin: 0; }
+  .mc-stats div { display: flex; flex-direction: column; }
+  .mc-stats dt { font-size: 0.72rem; color: var(--text-muted); }
+  .mc-stats dd { margin: 0; font-family: var(--font-cyber); font-weight: 600; font-size: 1.15rem; }
+  .mc-moon { grid-area: moon; position: relative; width: 74px; height: 74px; border-radius: 50%; background: #05070f; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 50%, transparent); overflow: hidden; }
+  .mc-disc { position: absolute; inset: 0; margin: auto; width: calc(74px * var(--s, 0.3)); height: calc(74px * var(--s, 0.3)); border-radius: 50%; background: radial-gradient(circle at 35% 35%, #f4f1e6, #b9b4a3 70%); transition: width 0.3s, height 0.3s; }
+  .mc-verdict { grid-area: verdict; margin: 0 !important; padding: 0.6rem 0.8rem; border-radius: 10px; font-size: 0.88rem; background: color-mix(in srgb, var(--c, #6ee7b7) 12%, transparent); border-left: 3px solid var(--c, #6ee7b7); }
+  .mc-verdict[data-tone='warn'] { --c: #ffd166; }
+  .mc-verdict[data-tone='bad'] { --c: #fb7185; }
+  .mc-foot { margin: 0.8rem 0 0 !important; font-size: 0.75rem; color: var(--text-muted); }
+  @media (max-width: 640px) {
+    .mc-in { grid-template-columns: 1fr 1fr; }
+    .mc-out { grid-template-columns: auto 1fr; grid-template-areas: 'big moon' 'stats stats' 'verdict verdict'; }
+    .mc-moon { justify-self: end; }
+  }
+</style>
