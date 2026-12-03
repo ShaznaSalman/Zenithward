@@ -3,38 +3,42 @@ import Icon from '@components/Icon.astro';
 import BaseLayout from '@layouts/BaseLayout.astro';
 import site from '@data/site.json';
 import gear from '@data/gear.json';
+
+// gear.json also holds example set-ups for the Field of View tool: only list what's really owned
+const telescopes = gear.telescopes.filter((t) => t.owned);
+const cameras = gear.cameras.filter((c) => c.owned);
+const mounts = gear.mounts.filter((m) => m.owned);
 ---
 
-<BaseLayout title="About" description={`About ${site.author.name} and the gear behind ${site.name}.`}>
+<BaseLayout title="About" description={`About ${site.name} and ${site.author.name}, who made it.`}>
   <section class="page-hero">
     <div class="container">
       <span class="eyebrow">About</span>
       <h1>Hi, I'm <em>{site.author.name}</em></h1>
       <p>{site.author.bio}</p>
       <p class="muted with-icon"><Icon name="pin" size={16} /> {site.author.location}</p>
-      <p><a href="/team/">Meet the whole team →</a> · <a href="/workshops/">Join a workshop →</a></p>
+      <p><a href="/team/">Meet the team →</a> · <a href="/workshops/">Workshops →</a> · <a href={`mailto:${site.contact.email}`}>Email me →</a></p>
     </div>
   </section>
 
   <div class="container">
-    <h2>My gear</h2>
-    <p class="muted">Edit this list in <code>src/data/gear.json</code>. It also powers the presets in the Field of View tool.</p>
+    <h2>Tools of the trade</h2>
 
     <div class="gear-grid">
-      <section class="card"><div class="card-body">
+      {telescopes.length > 0 && <section class="card"><div class="card-body">
         <h3 class="with-icon"><Icon name="telescope" size={20} /> Telescopes</h3>
-        <ul>{gear.telescopes.map((t) => <li><strong>{t.name}</strong><span class="muted"> · {t.apertureMm} mm, f/{(t.focalLengthMm / t.apertureMm).toFixed(1)}</span></li>)}</ul>
-      </div></section>
-      <section class="card"><div class="card-body">
+        <ul>{telescopes.map((t) => <li><strong>{t.name}</strong><span class="muted"> · {t.apertureMm} mm, f/{(t.focalLengthMm / t.apertureMm).toFixed(1)}</span></li>)}</ul>
+      </div></section>}
+      {cameras.length > 0 && <section class="card"><div class="card-body">
         <h3 class="with-icon"><Icon name="camera" size={20} /> Cameras</h3>
-        <ul>{gear.cameras.map((c) => <li><strong>{c.name}</strong><span class="muted"> · {c.sensor}, {c.pixelSizeUm} µm</span></li>)}</ul>
-      </div></section>
-      <section class="card"><div class="card-body">
+        <ul>{cameras.map((c) => <li><strong>{c.name}</strong><span class="muted"> · {c.sensor}, {c.pixelSizeUm} µm</span></li>)}</ul>
+      </div></section>}
+      {mounts.length > 0 && <section class="card"><div class="card-body">
         <h3 class="with-icon"><Icon name="mount" size={20} /> Mounts</h3>
-        <ul>{gear.mounts.map((m) => <li><strong>{m.name}</strong><span class="muted"> · {m.payloadKg} kg payload</span></li>)}</ul>
-      </div></section>
+        <ul>{mounts.map((m) => <li><strong>{m.name}</strong><span class="muted"> · {m.payloadKg} kg payload</span></li>)}</ul>
+      </div></section>}
       <section class="card"><div class="card-body">
-        <h3 class="with-icon"><Icon name="processing" size={20} /> Software</h3>
+        <h3 class="with-icon"><Icon name="processing" size={20} /> Free software worth trying</h3>
         <ul>{gear.software.map((s) => <li><a href={s.url} target="_blank" rel="noopener">{s.name}</a><span class="muted"> · {s.use}</span></li>)}</ul>
       </div></section>
     </div>

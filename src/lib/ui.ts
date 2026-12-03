@@ -33,10 +33,10 @@ export function confirmDialog(message: string, opts: ConfirmOpts = {}): Promise<
   });
 }
 
-interface ToastOpts { title: string; body?: string; url?: string; linkText?: string; label?: string; timeout?: number }
+interface ToastOpts { title: string; body?: string; url?: string; linkText?: string; label?: string; timeout?: number; onClose?: () => void }
 
 /** An in-site notification card (top-right on desktop, top on phones). Stays until dismissed unless `timeout` is set. */
-export function toast({ title, body = '', url, linkText = 'Details', label = 'Reminder', timeout }: ToastOpts) {
+export function toast({ title, body = '', url, linkText = 'Details', label = 'Reminder', timeout, onClose }: ToastOpts) {
   let stack = document.getElementById('zw-toasts');
   if (!stack) {
     stack = document.createElement('div');
@@ -56,8 +56,14 @@ export function toast({ title, body = '', url, linkText = 'Details', label = 'Re
       ${url ? `<a href="${esc(url)}">${esc(linkText)} →</a>` : ''}
     </div>
     <button type="button" class="zw-toast-x" aria-label="Dismiss">×</button>`;
-  const close = () => { el.classList.add('is-out'); setTimeout(() => el.remove(), 250); };
+  const close = () => {
+    if (el.classList.contains('is-out')) return;
+    el.classList.add('is-out');
+    setTimeout(() => el.remove(), 250);
+    onClose?.();
+  };
   el.querySelector('.zw-toast-x')!.addEventListener('click', close);
+  el.querySelector('a')?.addEventListener('click', close); // opening the details counts as reading it
   stack.appendChild(el);
   if (timeout) setTimeout(close, timeout);
   return close;

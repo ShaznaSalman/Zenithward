@@ -170,7 +170,7 @@ What you can manage there:
 
 Uploaded photos go to `public/images/uploads/`.
 
-**Drafts:** anything with *Draft* ticked shows while you run `npm run dev` but is left out of the live site. The example profile (`your-name.md`) and example workshop start as drafts: edit them, then untick *Draft*.
+**Drafts:** anything with *Draft* ticked shows while you run `npm run dev` but is left out of the live site. The example workshop and two example observing logs start as drafts: edit them, then untick *Draft*.
 
 **Workshop times** are local times at the venue, exactly as typed. "Add to calendar" downloads a calendar file at that time; past workshops move to *Past workshops* automatically (rebuild to update the list fully). Add photos from the day to show a recap.
 

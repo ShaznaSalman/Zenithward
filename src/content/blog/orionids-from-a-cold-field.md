@@ -1,4 +1,6 @@
 ---
+# Example log: hidden until you replace it with your own night and delete this line
+draft: true
 title: "Counting Orionids from a Cold Field"
 description: "Two hours, one deckchair, a bright Moon setting just in time, and 23 fragments of Halley's Comet. An observing log."
 pubDate: 2026-10-23

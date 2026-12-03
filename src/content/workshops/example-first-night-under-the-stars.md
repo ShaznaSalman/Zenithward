@@ -11,7 +11,7 @@ capacity: 20
 signupUrl: ""
 cover: /images/space/milky-way-panorama.jpg
 hosts:
-  - your-name
+  - shazna-salman
 photos: []
 # Example workshop: hidden on the live site until you set this to false (or delete the line)
 draft: true

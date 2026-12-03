@@ -6,7 +6,7 @@
       "type": "Refractor",
       "apertureMm": 72,
       "focalLengthMm": 420,
-      "notes": "Placeholder: lightweight wide-field scope, great for nebulae and galaxies."
+      "owned": false
     },
     {
       "id": "dob-200",
@@ -14,7 +14,7 @@
       "type": "Newtonian (Dobsonian)",
       "apertureMm": 200,
       "focalLengthMm": 1200,
-      "notes": "Placeholder: visual observing workhorse for planets and the Moon."
+      "owned": false
     }
   ],
   "cameras": [
@@ -25,7 +25,7 @@
       "sensorWidthMm": 23.5,
       "sensorHeightMm": 15.6,
       "pixelSizeUm": 3.9,
-      "notes": "Placeholder: astro-modified for better H-alpha sensitivity."
+      "owned": false
     },
     {
       "id": "cooled-mono",
@@ -34,7 +34,7 @@
       "sensorWidthMm": 17.6,
       "sensorHeightMm": 13.3,
       "pixelSizeUm": 3.76,
-      "notes": "Placeholder: used with narrowband filters."
+      "owned": false
     }
   ],
   "mounts": [
@@ -42,19 +42,35 @@
       "id": "eq-mount",
       "name": "Equatorial GoTo Mount",
       "payloadKg": 13.6,
-      "notes": "Placeholder."
+      "owned": false
     },
     {
       "id": "star-tracker",
       "name": "Portable Star Tracker",
       "payloadKg": 5,
-      "notes": "Placeholder: for wide-field Milky Way imaging."
+      "owned": false
     }
   ],
   "software": [
-    { "name": "Siril", "use": "Stacking and processing", "url": "https://siril.org/" },
-    { "name": "Stellarium", "use": "Planetarium / planning", "url": "https://stellarium.org/" },
-    { "name": "N.I.N.A.", "use": "Image capture & automation", "url": "https://nighttime-imaging.eu/" },
-    { "name": "PHD2", "use": "Autoguiding", "url": "https://openphdguiding.org/" }
+    {
+      "name": "Siril",
+      "use": "Stacking and processing",
+      "url": "https://siril.org/"
+    },
+    {
+      "name": "Stellarium",
+      "use": "Planetarium / planning",
+      "url": "https://stellarium.org/"
+    },
+    {
+      "name": "N.I.N.A.",
+      "use": "Image capture & automation",
+      "url": "https://nighttime-imaging.eu/"
+    },
+    {
+      "name": "PHD2",
+      "use": "Autoguiding",
+      "url": "https://openphdguiding.org/"
+    }
   ]
 }

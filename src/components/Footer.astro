@@ -3,6 +3,7 @@ import site from '@data/site.json';
 import nav from '@data/navigation.json';
 
 const year = new Date().getFullYear();
+const social: { label: string; url: string }[] = site.social;
 ---
 
 <footer class="site-footer">
@@ -20,9 +21,12 @@ const year = new Date().getFullYear();
         <span class="eyebrow bare">Explore</span>
         <ul>{nav.main.map((l) => <li><a href={l.href}>{l.label}</a></li>)}</ul>
       </nav>
-      <nav aria-label="Elsewhere">
-        <span class="eyebrow bare">Elsewhere</span>
-        <ul>{site.social.map((s) => <li><a href={s.url} rel="noopener" target="_blank">{s.label} ↗</a></li>)}</ul>
+      <nav aria-label="Contact">
+        <span class="eyebrow bare">Contact</span>
+        <ul>
+          {site.contact.email && <li><a href={`mailto:${site.contact.email}`}>Email</a></li>}
+          {social.map((s) => <li><a href={s.url} rel="noopener" target="_blank">{s.label} ↗</a></li>)}
+        </ul>
       </nav>
       <nav aria-label="Colophon">
         <span class="eyebrow bare">Colophon</span>

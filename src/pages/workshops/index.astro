@@ -10,7 +10,7 @@ const all = (await getCollection('workshops', isLive)).sort((a, b) => a.data.sta
 const today = new Date().toISOString().slice(0, 10);
 const upcoming = all.filter((w) => wallDay(w.data.end ?? w.data.start) >= today);
 const past = all.filter((w) => !upcoming.includes(w)).reverse();
-const follow = site.social[0];
+const follow = (site.social as { label: string; url: string }[])[0];
 ---
 
 <BaseLayout title="Workshops" description={`Stargazing and astrophotography workshops from the ${site.name} team.`}>

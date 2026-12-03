@@ -8,8 +8,7 @@
 
 backend:
   name: github
-  # TODO: your GitHub "owner/repository" once the project is on GitHub
-  repo: your-github-username/astro-site
+  repo: ShaznaSalman/Zenithward
   branch: main
 
 # Uploaded photos go here and are served from /images/uploads/...

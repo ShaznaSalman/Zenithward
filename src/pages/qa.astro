@@ -17,10 +17,11 @@ const groups = qaCategories.map((c) => ({ c, items: items.filter((i) => i.e.data
 const slug = (s: string) => s.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 const email = site.contact?.email;
+const social = (site.social as { label: string; url: string }[])[0];
 const ask = email
   ? { href: `mailto:${email}?subject=${encodeURIComponent(`Question for ${site.name}`)}`, label: 'Email us your question' }
-  : site.social[0]
-    ? { href: site.social[0].url, label: `Ask us on ${site.social[0].label} ↗` }
+  : social
+    ? { href: social.url, label: `Ask us on ${social.label} ↗` }
     : null;
 
 // Structured data so search engines can show answers directly (plain text, Markdown stripped)

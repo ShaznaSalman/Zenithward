@@ -1,0 +1,7 @@
+# Netlify reads this when you import the GitHub repository: nothing to fill in by hand.
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"

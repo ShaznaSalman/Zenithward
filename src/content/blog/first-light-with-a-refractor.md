@@ -1,4 +1,6 @@
 ---
+# Example log: hidden until you replace it with your own night and delete this line
+draft: true
 title: "First Light: My First Night with a Small Refractor"
 description: "Unboxing, setting up and capturing my very first deep-sky image, plus everything that went wrong."
 pubDate: 2026-10-18

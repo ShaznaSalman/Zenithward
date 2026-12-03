@@ -86,58 +86,65 @@ export async function ensurePermission(): Promise<NotificationPermission | 'unsu
   return Notification.permission;
 }
 
-async function notify(r: Reminder) {
-  // On the page: show Zenithward's own notification card. The browser's system notifications always
-  // carry the site address, so they're only used when the tab is in the background.
-  if (document.visibilityState === 'visible' || !('Notification' in window) || Notification.permission !== 'granted') {
-    return void toast({ title: r.title, body: r.body, url: r.url, label: r.id.startsWith('watch') ? 'Sky watch' : 'Reminder' });
-  }
-  const opts: NotificationOptions = { body: r.body, icon: '/icon-192.png', badge: '/icon-192.png', tag: r.id, data: { url: r.url } };
-  try {
-    const reg = await navigator.serviceWorker?.getRegistration();
-    if (reg) return void (await reg.showNotification(r.title, opts));
-    return void new Notification(r.title, opts);
-  } catch {
-    toast({ title: r.title, body: r.body, url: r.url });
-  }
+/** Cards on screen right now, so a reminder isn't shown twice on one page. */
+const showing = new Set<string>();
+
+async function markFired(ids: string[]) {
+  if (!ids.length) return;
+  // re-read the list: it may have changed while a notification was being sent
+  await save(listReminders().map((r) => (ids.includes(r.id) ? { ...r, fired: true } : r)));
 }
 
-/** Show a one-off notification now (or a banner if notifications aren't allowed). */
+function showCard(r: Reminder) {
+  showing.add(r.id);
+  toast({
+    title: r.title, body: r.body, url: r.url, label: r.eventId === 'watch' ? 'Sky watch' : 'Reminder',
+    onClose: () => { showing.delete(r.id); markFired([r.id]); },
+  });
+}
+
+/**
+ * On the page, show Zenithward's own card. It only counts as delivered once the visitor closes it or
+ * opens its details, so changing page doesn't lose it. System notifications always carry the site's
+ * address, so they're only used when the tab is in the background. Returns true if one was sent.
+ */
+async function notify(r: Reminder): Promise<boolean> {
+  if (document.visibilityState === 'hidden' && 'Notification' in window && Notification.permission === 'granted') {
+    const opts: NotificationOptions = { body: r.body, icon: '/icon-192.png', badge: '/icon-192.png', tag: r.id, data: { url: r.url } };
+    try {
+      const reg = await navigator.serviceWorker?.getRegistration();
+      if (reg) await reg.showNotification(r.title, opts);
+      else new Notification(r.title, opts);
+      return true;
+    } catch {}
+  }
+  showCard(r);
+  return false;
+}
+
+/** Deliver a one-off notification now. */
 export async function notifyNow(n: { id: string; title: string; body: string; url: string }) {
-  await notify({ ...n, eventId: n.id, eventAt: Date.now(), fireAt: Date.now() });
+  const now = Date.now();
+  await save([...listReminders().filter((r) => r.id !== n.id), { ...n, eventId: n.id, eventAt: now, fireAt: now }]);
+  await checkDue();
 }
 
-/** Fire anything that's due. Called on every page load and while the page stays open. */
+/** Deliver anything that's due. Called on every page load and while the page stays open. */
 export async function checkDue() {
+  const done: string[] = [];
   // pick up reminders the service worker already delivered in the background
   try {
-    const c = await caches.open(CACHE);
-    const res = await c.match(CACHE_URL);
-    if (res) {
-      const sw: Reminder[] = await res.json();
-      const firedBySw = new Set(sw.filter((r) => r.fired).map((r) => r.id));
-      const list = listReminders();
-      if (list.some((r) => !r.fired && firedBySw.has(r.id))) {
-        list.forEach((r) => { if (firedBySw.has(r.id)) r.fired = true; });
-        try { localStorage.setItem(KEY, JSON.stringify(list)); } catch {}
-      }
-    }
+    const res = await (await caches.open(CACHE)).match(CACHE_URL);
+    if (res) done.push(...((await res.json()) as Reminder[]).filter((r) => r.fired).map((r) => r.id));
   } catch {}
   const now = Date.now();
-  const list = listReminders();
-  let changed = false;
-  for (const r of list) {
+  for (const r of listReminders()) {
+    if (r.fired || done.includes(r.id) || showing.has(r.id) || r.fireAt > now) continue;
     // skip reminders that are long stale (the event itself is over)
-    if (!r.fired && r.fireAt <= now && r.eventAt > now - 6 * 3600e3) {
-      await notify(r);
-      r.fired = true;
-      changed = true;
-    } else if (!r.fired && r.eventAt <= now - 6 * 3600e3) {
-      r.fired = true;
-      changed = true;
-    }
+    if (r.eventAt <= now - 6 * 3600e3 || (await notify(r))) done.push(r.id);
   }
-  if (changed) await save(list);
+  const pending = listReminders().filter((r) => !r.fired && done.includes(r.id)).map((r) => r.id);
+  await markFired(pending);
 }
 
 let timers: number[] = [];
