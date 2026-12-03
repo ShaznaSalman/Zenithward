@@ -15,13 +15,12 @@
     "astro": "astro"
   },
   "dependencies": {
-    "@astrojs/mdx": "^5.0.6",
-    "@astrojs/rss": "^4.0.0",
-    "@astrojs/sitemap": "^3.7.0",
+    "@astrojs/mdx": "~8.0.3",
+    "@astrojs/rss": "^4.0.20",
+    "@astrojs/sitemap": "^3.7.7",
     "@supabase/supabase-js": "^2.120.0",
-    "astro": "~6.4.8",
+    "astro": "~7.3.8",
     "astronomy-engine": "^2.1.19",
-    "remark-gfm": "^4.0.1",
     "satellite.js": "^5.0.0"
   },
   "devDependencies": {
