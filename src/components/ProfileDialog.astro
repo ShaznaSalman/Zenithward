@@ -82,6 +82,7 @@ import { BASES, ACCESSORIES, MAIN_COLOURS, SECOND_COLOURS, BACKGROUNDS } from '@
 <script>
   import { avatarSvg, randomAvatar, type Avatar, type Base, type Accessory } from '@lib/avatars';
   import { getProfile, saveProfile, clearProfile, decode } from '@lib/profile';
+  import { confirmDialog } from '@lib/ui';
 
   const dlg = document.getElementById('profile-dialog') as HTMLDialogElement;
   const nick = document.getElementById('pd-nick') as HTMLInputElement;
@@ -143,8 +144,9 @@ import { BASES, ACCESSORIES, MAIN_COLOURS, SECOND_COLOURS, BACKGROUNDS } from '@
     if (!nick.value.trim()) { e.preventDefault(); nick.focus(); return; }
     saveProfile(nick.value, draft);
   });
-  document.getElementById('pd-guest')!.addEventListener('click', () => {
-    if (confirm('Go back to being a guest? Your nickname and avatar will be removed from this browser.')) { clearProfile(); dlg.close(); }
+  document.getElementById('pd-guest')!.addEventListener('click', async () => {
+    const ok = await confirmDialog('Your nickname and avatar will be removed from this browser.', { title: 'Go back to being a guest?', ok: 'Yes, go back', cancel: 'Keep my ID', danger: true });
+    if (ok) { clearProfile(); dlg.close(); }
   });
   // click on the backdrop closes
   dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });

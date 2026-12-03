@@ -6,8 +6,11 @@
  * 2. Browser notifications: reminders are saved in this browser and fire when they're due while any
  *    page of the site is open. On browsers that support Periodic Background Sync (Chrome/Edge with the
  *    site installed as an app) the service worker also checks in the background.
- *    If notification permission isn't given, a reminder shows as a banner on the next visit instead.
+ *    While the site is open (or permission isn't given) it shows as Zenithward's own notification card
+ *    instead, since system notifications always carry the site's address.
  */
+import { toast } from './ui';
+
 export interface Reminder {
   /** event id + lead, e.g. "meteor-GEM-2026@1440" */
   id: string;
@@ -84,27 +87,19 @@ export async function ensurePermission(): Promise<NotificationPermission | 'unsu
 }
 
 async function notify(r: Reminder) {
-  const opts: NotificationOptions = { body: r.body, icon: '/icon-192.png', badge: '/icon-192.png', tag: r.id, data: { url: r.url } };
-  if ('Notification' in window && Notification.permission === 'granted') {
-    try {
-      const reg = await navigator.serviceWorker?.getRegistration();
-      if (reg) return void (await reg.showNotification(r.title, opts));
-      return void new Notification(r.title, opts);
-    } catch {}
+  // On the page: show Zenithward's own notification card. The browser's system notifications always
+  // carry the site address, so they're only used when the tab is in the background.
+  if (document.visibilityState === 'visible' || !('Notification' in window) || Notification.permission !== 'granted') {
+    return void toast({ title: r.title, body: r.body, url: r.url, label: r.id.startsWith('watch') ? 'Sky watch' : 'Reminder' });
   }
-  banner(r); // no permission: show it on the page instead
-}
-
-function banner(r: Reminder) {
-  const el = document.createElement('div');
-  el.className = 'reminder-banner';
-  el.setAttribute('role', 'status');
-  el.innerHTML = `<strong></strong><span></span><a>Details</a><button type="button" aria-label="Dismiss">×</button>`;
-  el.querySelector('strong')!.textContent = r.title;
-  el.querySelector('span')!.textContent = r.body.length > 140 ? `${r.body.slice(0, 140)}…` : r.body;
-  el.querySelector('a')!.setAttribute('href', r.url);
-  el.querySelector('button')!.addEventListener('click', () => el.remove());
-  document.body.appendChild(el);
+  const opts: NotificationOptions = { body: r.body, icon: '/icon-192.png', badge: '/icon-192.png', tag: r.id, data: { url: r.url } };
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration();
+    if (reg) return void (await reg.showNotification(r.title, opts));
+    return void new Notification(r.title, opts);
+  } catch {
+    toast({ title: r.title, body: r.body, url: r.url });
+  }
 }
 
 /** Show a one-off notification now (or a banner if notifications aren't allowed). */

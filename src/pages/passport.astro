@@ -85,6 +85,7 @@ const short = (c: string) => c.split('/')[0].trim();
 
 <script>
   import { load, save, BADGES } from '../scripts/passport';
+  import { confirmDialog } from '../lib/ui';
   type T = { id: string; name: string; catalog: string; type: string };
   const targets = (window as any).__ppTargets as T[];
   const q = (k: string) => document.querySelector<HTMLElement>(`[data-pp="${k}"]`)!;
@@ -121,8 +122,8 @@ const short = (c: string) => c.split('/')[0].trim();
     });
   }
 
-  q('reset').addEventListener('click', () => {
-    if (confirm('Clear every stamp from your sky passport? This cannot be undone.')) {
+  q('reset').addEventListener('click', async () => {
+    if (await confirmDialog('Every stamp in your sky passport will be removed. This cannot be undone.', { title: 'Clear your passport?', ok: 'Clear stamps', cancel: 'Keep them', danger: true })) {
       save({});
       render();
     }
